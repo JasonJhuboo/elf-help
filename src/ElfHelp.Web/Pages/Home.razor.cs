@@ -15,7 +15,6 @@ namespace ElfHelp.Web.Pages
     // Moves the player between the menus, walking about, talking and puzzles. The story's rules are in IStoryPlayer.
     public sealed partial class Home : ComponentBase, IAsyncDisposable
     {
-        private readonly GameLoop loop = new GameLoop();
         private ElementReference canvas;
         private ElementReference touchStick;
         private Screen screen = Screen.Title;
@@ -27,6 +26,9 @@ namespace ElfHelp.Web.Pages
         private Chapter? finished;
         private bool hasNextChapter;
         private IReadOnlyList<string> gains = [];
+
+        [Inject]
+        private GameLoop Loop { get; set; } = null!;
 
         [Inject]
         private IVisitPlanner Visits { get; set; } = null!;
@@ -66,8 +68,8 @@ namespace ElfHelp.Web.Pages
         {
             if (firstRender)
             {
-                loop.ReachChanged += () => _ = InvokeAsync(StateHasChanged);
-                await View.StartAsync(canvas, touchStick, loop);
+                Loop.ReachChanged += () => _ = InvokeAsync(StateHasChanged);
+                await View.StartAsync(canvas, touchStick, Loop);
                 await EnterAreaAsync(AreaIds.Square);
                 await using IJSObjectReference menus = await JavaScript.InvokeAsync<IJSObjectReference>("import", "./js/menus.js");
                 await menus.InvokeVoidAsync("start");
@@ -83,11 +85,18 @@ namespace ElfHelp.Web.Pages
             _ => ViewMode.Busy,
         };
 
+        private SoundEffect SoundOf(Screen next) => next switch
+        {
+            Screen.Clues => SoundEffect.Page,
+            Screen.ChapterEnd => hasNextChapter ? SoundEffect.ChapterEnd : SoundEffect.Fanfare,
+            _ => SoundEffect.Tap,
+        };
+
         private async Task ShowAsync(Screen next)
         {
             screen = next;
             gains = next == Screen.Walking ? gains : [];
-            await Audio.PlayAsync(SoundEffect.Tap);
+            await Audio.PlayAsync(SoundOf(next));
             await Audio.DuckMusicAsync(next == Screen.Talking || (next == Screen.Puzzle && puzzle is MelodyPuzzle));
             await View.SetModeAsync(ModeOf(next == Screen.Settings ? beforeSettings : next));
         }
@@ -160,9 +169,9 @@ namespace ElfHelp.Web.Pages
         private async Task EnterAreaAsync(string areaId, GroundVector? arrival = null)
         {
             await View.LeaveAreaAsync();
-            loop.Visit = Visits.Plan(areaId, arrival, Story.State);
+            Loop.Visit = Visits.Plan(areaId, arrival, Story.State);
             await LookAroundAsync();
-            await View.EnterAreaAsync(AreaView.From(loop.Visit.Area), ElfView.From(Story.State));
+            await View.EnterAreaAsync(AreaView.From(Loop.Visit.Area), ElfView.From(Story.State));
         }
 
         // Goes back to walking with the star over whatever comes next, or ends the chapter.
@@ -180,19 +189,15 @@ namespace ElfHelp.Web.Pages
         }
 
         // Remembers which chapter ended, because the story moves on while the panel is still on the screen.
-        private async Task EndChapterAsync()
+        private Task EndChapterAsync()
         {
             (finished, hasNextChapter) = (Story.Chapter, Story.HasNextChapter);
-            await ShowAsync(Screen.ChapterEnd);
-            if (!hasNextChapter)
-            {
-                await Audio.PlayAsync(SoundEffect.Fanfare);
-            }
+            return ShowAsync(Screen.ChapterEnd);
         }
 
         private async Task LookAroundAsync()
         {
-            if (loop.Visit is { } visit)
+            if (Loop.Visit is { } visit)
             {
                 Surroundings around = World.LookAround(visit.Area.Id, Story.State, Story.Objective);
                 visit.Watch(around.Interactions);
@@ -203,7 +208,7 @@ namespace ElfHelp.Web.Pages
         private Task ActAsync()
         {
             gains = [];
-            return loop.Visit?.Current is { } interaction ? ActOnAsync(interaction) : Task.CompletedTask;
+            return Loop.Visit?.Current is { } interaction ? ActOnAsync(interaction) : Task.CompletedTask;
         }
 
         private Task ActOnAsync(Interaction interaction) => interaction.Kind switch
@@ -216,7 +221,8 @@ namespace ElfHelp.Web.Pages
 
         private async Task GoThroughAsync(string toAreaId)
         {
-            GroundVector arrival = loop.Visit!.Area.Exits.Single(exit => exit.ToAreaId == toAreaId).Arrival;
+            GroundVector arrival = Loop.Visit!.Area.Exits.Single(exit => exit.ToAreaId == toAreaId).Arrival;
+            await Audio.PlayAsync(SoundEffect.Travel);
             await View.SetModeAsync(ViewMode.Busy);
             await EnterAreaAsync(toAreaId, arrival);
             await ShowAsync(Screen.Walking);
@@ -264,7 +270,7 @@ namespace ElfHelp.Web.Pages
 
         private async Task ShowWhatMovedAsync(StoryState state)
         {
-            if (loop.Visit is { } visit)
+            if (Loop.Visit is { } visit)
             {
                 await View.ChangeSceneryAsync(AreaView.From(Visits.Plan(visit.Area.Id, visit.ElfPosition, state).Area));
             }
@@ -293,7 +299,7 @@ namespace ElfHelp.Web.Pages
         private async Task RefreshElvesAndFriendsAsync()
         {
             await View.DressAsync(ElfView.From(Story.State));
-            if (loop.Visit is { } visit && !Visits.Plan(visit.Area.Id, visit.ElfPosition, Story.State).Area.Props.SequenceEqual(visit.Area.Props))
+            if (Loop.Visit is { } visit && !Visits.Plan(visit.Area.Id, visit.ElfPosition, Story.State).Area.Props.SequenceEqual(visit.Area.Props))
             {
                 await EnterAreaAsync(visit.Area.Id, visit.ElfPosition);
             }

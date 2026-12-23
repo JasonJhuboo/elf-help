@@ -11,6 +11,7 @@ namespace ElfHelp.Screenshots
     //   eval <javascript>
     //   keydown <code> / keyup <code>
     //   press <x> <y> / release <x> <y>            the mouse or a finger
+    //   slow <times>                                  pretend the processor is this many times slower
     //   screenshot <png file>
     public sealed class BrowserScript
     {
@@ -32,6 +33,7 @@ namespace ElfHelp.Screenshots
                 ["keyup"] = code => KeyAsync("keyUp", code),
                 ["press"] = point => PointAsync("mousePressed", point),
                 ["release"] = point => PointAsync("mouseReleased", point),
+                ["slow"] = times => chrome.SendAsync("Emulation.setCPUThrottlingRate", new JsonObject { ["rate"] = double.Parse(times, CultureInfo.InvariantCulture) }),
                 ["screenshot"] = ScreenshotAsync,
             };
         }

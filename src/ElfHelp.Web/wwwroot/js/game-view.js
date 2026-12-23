@@ -3,9 +3,11 @@
 // behind a panel.
 import * as THREE from '../lib/three.module.min.js';
 import { AreaScene } from './area-scene.js';
+import { footstep, surround } from './audio.js';
 import { CAST } from './cast.js';
 import { Controls } from './controls.js';
 import { setMood } from './faces.js';
+import { FrameMeter } from './frame-meter.js';
 import { GuideStar, Twinkles } from './guide-star.js';
 import { LOOK } from './look.js';
 import { createPip } from './pip.js';
@@ -43,6 +45,9 @@ const PERCHES = { Hoot: 0.64 };
 const SPINS = 4.2;
 /** How high skates lift the elf. */
 const SKATE_HEIGHT = 0.06;
+/** Things with a fire that can be heard. */
+const FIRES = ['Fireplace', 'CouncilFire', 'GreatOven'];
+const CAVES = ['tunnels', 'troll-hall'];
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** @type {GameView | null} */
@@ -98,11 +103,16 @@ class GameView {
     this.canvas = canvas;
     this.dotnet = dotnet;
     this.detail = quality.detail;
+    this.hasPowerToSpare = quality.tier === 'high';
     this.stage = new Stage(canvas, quality);
     /** Some players ask their device for less movement and flashing. */
     this.isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.zoom = Number(new URLSearchParams(location.search).get('zoom')) || 1;
     this.poses = new PoseClock();
+    this.meter = new FrameMeter(pace => this.stage.sharpen(dotnet.invokeMethod('JudgePace', pace)));
+    this.stage.renderer.shadowMap.autoUpdate = false;
+    this.unshown = 0;
+    this.footfalls = 0;
     this.controls = new Controls(canvas, touchStick, (x, y) => this.groundAt(x, y), factor => this.zoomBy(factor));
     this.closeness = 0;
     this.display = 0;
@@ -142,6 +152,8 @@ class GameView {
     Object.values(this.friends).forEach(friend => {
       friend.puppet.root.rotation.y = this.friendHeading(friend);
     });
+    surround({ wind: !area.room, fire: area.props.some(prop => FIRES.includes(prop.kind)) });
+    this.meter.restart();
     this.setMode(this.mode);
     this.canvas.dataset.area = area.id;
     this.stage.run(elapsed => this.frame(elapsed));
@@ -152,6 +164,7 @@ class GameView {
     this.place?.dispose();
     this.place = new AreaScene(area, this.stage.palette, this.detail);
     this.stage.scene.add(this.place.group);
+    this.stage.renderer.shadowMap.needsUpdate = true;
     this.lamps.forEach((lamp, index) => {
       const at = this.place.lamps[index];
       lamp.intensity = at ? (area.room ? LOOK.indoors : LOOK).lampStrength : 0;
@@ -265,10 +278,25 @@ class GameView {
     this.canvas.dataset.pip = `${elf.x.toFixed(2)},${elf.z.toFixed(2)}`;
   }
 
-  frame(elapsed) {
+  /** Behind a panel the world only moves pose by pose, which spares a phone's battery. */
+  frame(sinceLast) {
+    this.unshown += sinceLast;
+    if (this.mode === 'busy' && !this.place.flight && this.unshown < 1 / LOOK.framesPerSecond) {
+      return false;
+    }
+    const elapsed = this.unshown;
+    this.unshown = 0;
+    this.show(elapsed);
+    if (this.mode === 'walk') {
+      this.meter.tick(elapsed);
+    }
+    return true;
+  }
+
+  show(elapsed) {
     this.advance(elapsed);
     this.turnPuppets(elapsed);
-    this.animatePuppets(elapsed);
+    this.castShadows(this.animatePuppets(elapsed));
     this.moveCamera(elapsed);
     const { time } = this.poses;
     const walking = this.mode === 'walk';
@@ -280,6 +308,13 @@ class GameView {
     }
     this.place.update(time);
     this.showFireworks(elapsed);
+  }
+
+  /** Shadows are the dearest thing to draw, so they are only drawn again when somebody has moved. */
+  castShadows(isNewPose) {
+    const isWalking = this.pose.pace > 0 || Object.values(this.friends).some(friend => friend.pose?.pace > 0);
+    this.isShadowDue = !this.isShadowDue || this.hasPowerToSpare;
+    this.stage.renderer.shadowMap.needsUpdate ||= isNewPose || (isWalking && this.isShadowDue);
   }
 
   /** The lamp nobody is using lights the snow with each burst. */
@@ -327,10 +362,11 @@ class GameView {
     return near ? towards(home, this.pose) : (home.turnDegrees * Math.PI) / 180;
   }
 
+  /** True when everybody has taken up a new pose. */
   animatePuppets(elapsed) {
     const step = this.poses.tick(elapsed);
     if (step === 0) {
-      return;
+      return false;
     }
     const { time } = this.poses;
     for (const [name, puppet] of Object.entries(this.speakers)) {
@@ -338,6 +374,7 @@ class GameView {
       puppet.nod = speaking ? Math.abs(Math.sin(time * 9)) * 0.13 : 0;
     }
     this.pip.animate(time, step, this.pose.pace, this.pose.pace * (this.lift ? SKATING_STEPS : FULL_SPEED));
+    this.soundFootsteps();
     Object.values(this.friends).filter(friend => friend.puppet.root.visible).forEach((friend, index) => {
       const pace = friend.pose?.pace ?? 0;
       friend.puppet.wave = friend.pose ? () => -0.4 : friend.wave;
@@ -347,6 +384,24 @@ class GameView {
     if (this.place.flight && this.mode !== 'talk') {
       this.cheer(time);
     }
+    return true;
+  }
+
+  /** A foot lands each time the legs are furthest apart. */
+  soundFootsteps() {
+    const footfalls = Math.floor(this.pip.cycle / Math.PI + 0.5);
+    if (footfalls !== this.footfalls && this.pose.pace > 0) {
+      footstep(this.ground());
+    }
+    this.footfalls = footfalls;
+  }
+
+  ground() {
+    const { room, id } = this.place.area;
+    if (room) {
+      return CAVES.includes(id) ? 'stone' : 'wood';
+    }
+    return this.lift ? 'ice' : 'snow';
   }
 
   /** Hopping with both arms in the air. */

@@ -1,5 +1,6 @@
 // Santa's sleigh taking off, then circling over the clearing for as long as anybody is watching.
 import * as THREE from '../lib/three.module.min.js';
+import { effect } from './audio.js';
 import { createSanta } from './clauses.js';
 import { ClayBuilder } from './clay-builder.js';
 import { setMood } from './faces.js';
@@ -55,7 +56,10 @@ export class SleighFlight {
   }
 
   pose(time, step) {
-    takeOff ??= time;
+    if (takeOff === null) {
+      takeOff = time;
+      effect('jingle');
+    }
     const flown = Math.max(0, time - takeOff);
     const angle = flown * PACE;
     const climb = THREE.MathUtils.smoothstep(flown, 0, CLIMB_SECONDS);

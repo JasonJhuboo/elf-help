@@ -28,6 +28,8 @@ builder.Services.AddSingleton<ISaveGameService, SaveGameService>();
 builder.Services.AddSingleton<ISettingsService, SettingsService>();
 builder.Services.AddSingleton<IStoryPlayer, StoryPlayer>();
 builder.Services.AddSingleton<IGameAudio, GameAudio>();
+builder.Services.AddTransient<ISharpnessKeeper, SharpnessKeeper>();
+builder.Services.AddTransient<GameLoop>();
 builder.Services.AddTransient<IGameView, GameView>();
 builder.Services.AddTransient<ICastView, CastView>();
 

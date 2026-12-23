@@ -1,10 +1,17 @@
 // All the game's sound: looping music that crossfades, and effects and mumbled voices made on the spot.
 // Browsers stay silent until the first tap or key press, so this listens for one and wakes the sound then.
+import { Ambience } from './ambience.js';
 import { VOICES, syllables } from './mumbles.js';
+import { EFFECTS, FOOTSTEPS, MOONBELLS, SoundMaker, chime } from './sounds.js';
 
 const MANIFEST = 'audio/music/music-manifest.json';
 const CROSSFADE = 1.6;
 const DUCKED = 0.55;
+/** A two-minute tune takes 40 MB once unpacked, so only the last few are kept or a phone runs out of memory. */
+const TUNES_KEPT = 2;
+/** Seconds the music steps back for, so the big moments are heard clearly. */
+const SPOTLIGHTS = { clue: 0.7, solved: 1.1, chapterend: 1.4, fanfare: 2.8 };
+const SPOTLIT = 0.3;
 const WAKING_EVENTS = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'];
 
 /** @type {AudioDesk | null} */
@@ -24,13 +31,20 @@ export const duck = quiet => desk?.duck(quiet);
 export const mumble = (speaker, text, mood) => desk?.mumble(speaker, text, mood);
 export const effect = name => desk?.effect(name);
 export const ring = bell => desk?.ring(bell);
+/** @param {'snow' | 'ice' | 'wood' | 'stone'} ground */
+export const footstep = ground => desk?.footstep(ground);
+/** @param {{ wind: boolean, fire: boolean }} around */
+export const surround = around => desk?.ambience.surround(around);
 
 class AudioDesk {
   constructor() {
     this.context = new (window.AudioContext ?? window.webkitAudioContext)();
     this.musicVolume = this.gain(0, this.context.destination);
     this.effectsVolume = this.gain(0, this.context.destination);
-    this.ducking = this.gain(1, this.musicVolume);
+    this.spotlight = this.gain(1, this.musicVolume);
+    this.ducking = this.gain(1, this.spotlight);
+    this.maker = new SoundMaker(this.context, this.effectsVolume);
+    this.ambience = new Ambience(this.maker);
     this.tunes = new Map();
     this.wanted = null;
     this.playing = null;
@@ -71,6 +85,14 @@ class AudioDesk {
     this.glide(this.ducking.gain, quiet ? DUCKED : 1, 0.5);
   }
 
+  /** Dips the music, then brings it back. */
+  stepBack(seconds) {
+    const { gain } = this.spotlight;
+    this.glide(gain, SPOTLIT, 0.06);
+    gain.setValueAtTime(SPOTLIT, this.context.currentTime + seconds);
+    gain.linearRampToValueAtTime(1, this.context.currentTime + seconds + 0.9);
+  }
+
   async playMusic(id) {
     if (this.wanted === id) {
       return;
@@ -101,15 +123,17 @@ class AudioDesk {
     return { source, level };
   }
 
+  /** The newest tune goes last, and the oldest are forgotten. */
   tune(id) {
-    if (!this.tunes.has(id)) {
-      this.tunes.set(id, this.fetchTune(id).catch(error => {
-        console.warn(`The music "${id}" could not be played.`, error);
-        this.tunes.delete(id);
-        return null;
-      }));
-    }
-    return this.tunes.get(id);
+    const tune = this.tunes.get(id) ?? this.fetchTune(id).catch(error => {
+      console.warn(`The music "${id}" could not be played.`, error);
+      this.tunes.delete(id);
+      return null;
+    });
+    this.tunes.delete(id);
+    this.tunes.set(id, tune);
+    [...this.tunes.keys()].slice(0, -TUNES_KEPT).forEach(old => this.tunes.delete(old));
+    return tune;
   }
 
   async fetchTune(id) {
@@ -134,57 +158,27 @@ class AudioDesk {
     throw new Error('no playable file');
   }
 
-  note({ from, to = from, at = 0, seconds, level, shape = 'sine', output = this.effectsVolume }) {
-    const begin = this.context.currentTime + at;
-    const source = this.context.createOscillator();
-    source.type = shape;
-    source.frequency.setValueAtTime(from, begin);
-    source.frequency.exponentialRampToValueAtTime(to, begin + seconds);
-    const envelope = this.gain(0, output);
-    envelope.gain.setValueAtTime(0, begin);
-    envelope.gain.linearRampToValueAtTime(level, begin + Math.min(0.012, seconds * 0.2));
-    envelope.gain.exponentialRampToValueAtTime(0.0008, begin + seconds);
-    source.connect(envelope);
-    source.start(begin);
-    source.stop(begin + seconds + 0.02);
-  }
-
   effect(name) {
+    if (this.context.state !== 'running' || !EFFECTS[name]) {
+      return;
+    }
+    this.maker.play(EFFECTS[name]);
+    if (SPOTLIGHTS[name]) {
+      this.stepBack(SPOTLIGHTS[name]);
+    }
+  }
+
+  /** No two sound quite the same. */
+  footstep(ground) {
     if (this.context.state === 'running') {
-      EFFECTS[name]?.forEach(note => (note.rush ? this.rush(note) : this.note(note)));
+      this.maker.play(FOOTSTEPS[ground], 0.88 + Math.random() * 0.24);
     }
-  }
-
-  /** A breath of noise through a filter that slides: whooshes, thumps and crackles. */
-  rush({ rush, from, to = from, at = 0, seconds, level }) {
-    const begin = this.context.currentTime + at;
-    const source = this.context.createBufferSource();
-    source.buffer = this.hiss ??= this.makeHiss();
-    const filter = this.context.createBiquadFilter();
-    filter.type = rush;
-    filter.frequency.setValueAtTime(from, begin);
-    filter.frequency.exponentialRampToValueAtTime(to, begin + seconds);
-    const envelope = this.gain(0, this.effectsVolume);
-    envelope.gain.setValueAtTime(0, begin);
-    envelope.gain.linearRampToValueAtTime(level, begin + Math.min(0.02, seconds * 0.3));
-    envelope.gain.exponentialRampToValueAtTime(0.0008, begin + seconds);
-    source.connect(filter).connect(envelope);
-    source.start(begin, Math.random(), seconds + 0.05);
-  }
-
-  makeHiss() {
-    const buffer = this.context.createBuffer(1, this.context.sampleRate * 2, this.context.sampleRate);
-    const samples = buffer.getChannelData(0);
-    for (let index = 0; index < samples.length; index++) {
-      samples[index] = Math.random() * 2 - 1;
-    }
-    return buffer;
   }
 
   /** One of the moonbells, 0 the lowest. */
   ring(bell) {
     if (this.context.state === 'running') {
-      chime([MOONBELLS[bell]], 0, 1.1, 0.4).forEach(note => this.note(note));
+      this.maker.play(chime([MOONBELLS[bell]], 0, 1.1, 0.4));
     }
   }
 
@@ -204,7 +198,7 @@ class AudioDesk {
         mouth.frequency.value = formant * voice.size;
         mouth.Q.value = 5;
         mouth.connect(throat);
-        this.note({ from: pitch, to: pitch * 0.9, at, seconds, level: 0.55, shape: voice.shape, output: mouth });
+        this.maker.note({ from: pitch, to: pitch * 0.9, at, seconds, level: 0.55, shape: voice.shape, output: mouth });
       }
     }
   }
@@ -216,31 +210,3 @@ class AudioDesk {
     }
   }
 }
-
-const chime = (pitches, gap, seconds, level) => pitches.flatMap((from, index) => [
-  { from, at: index * gap, seconds, level },
-  { from: from * 2.01, at: index * gap, seconds: seconds * 0.6, level: level * 0.3 },
-]);
-
-/** E, F sharp, G sharp, B and C sharp: the key of the forest music, which plays the same tune. */
-const MOONBELLS = [659.26, 739.99, 830.61, 987.77, 1108.73];
-
-const crackle = Array.from({ length: 9 }, (_, index) => ({ rush: 'highpass', from: 4200, at: 0.28 + index * 0.075 + (index % 3) * 0.02, seconds: 0.035, level: 0.07 }));
-
-/** A rising call, then everybody holds the last chord. */
-const fanfare = [
-  ...[[493.88, 0], [493.88, 0.16], [493.88, 0.32], [739.99, 0.48], [659.26, 0.8], [739.99, 0.96]].map(([from, at]) => ({ from, at, seconds: 0.3, level: 0.16, shape: 'sawtooth' })),
-  ...[493.88, 622.25, 739.99, 987.77].map(from => ({ from, at: 1.2, seconds: 1.7, level: 0.1, shape: 'sawtooth' })),
-  ...chime([987.77, 1244.5, 1479.98, 1975.53], 0.09, 1.3, 0.16).map(note => ({ ...note, at: note.at + 1.2 })),
-];
-
-const EFFECTS = {
-  tap: [{ from: 620, to: 420, seconds: 0.07, level: 0.25, shape: 'triangle' }],
-  place: [{ from: 240, to: 110, seconds: 0.12, level: 0.5, shape: 'triangle' }, { from: 1250, to: 900, seconds: 0.05, level: 0.12 }],
-  bonk: [{ from: 190, to: 85, seconds: 0.22, level: 0.6, shape: 'triangle' }],
-  clue: chime([784, 988, 1319], 0.1, 0.7, 0.28),
-  fanfare,
-  rocket: [{ from: 520, to: 1500, seconds: 0.55, level: 0.035 }, { rush: 'bandpass', from: 700, to: 2600, seconds: 0.55, level: 0.06 }],
-  burst: [{ rush: 'lowpass', from: 900, to: 90, seconds: 0.5, level: 0.42 }, ...crackle],
-  solved: chime([523, 659, 784, 1047, 1319], 0.11, 0.9, 0.28),
-};

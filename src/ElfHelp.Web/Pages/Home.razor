@@ -26,7 +26,7 @@
             <SettingsPanel Settings="settings" OnChange="ChangeSettingsAsync" OnClose="() => ShowAsync(beforeSettings)" />
             break;
         case Screen.Walking:
-            <Hud Objective="@Story.Objective?.Text" ClueCount="Story.State.Clues.Count" Prompt="@loop.Visit?.Current?.Spot.Prompt"
+            <Hud Objective="@Story.Objective?.Text" ClueCount="Story.State.Clues.Count" Prompt="@Loop.Visit?.Current?.Spot.Prompt"
                  OnAct="ActAsync" OnClues="() => ShowAsync(Screen.Clues)" OnPause="() => ShowAsync(Screen.Paused)" />
             break;
         case Screen.Talking when conversation?.Current is { } line:

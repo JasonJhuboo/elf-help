@@ -11,6 +11,7 @@ export class Stage {
   constructor(canvas, quality) {
     this.canvas = canvas;
     this.quality = quality;
+    this.sharpness = 1;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -89,12 +90,21 @@ export class Stage {
   resize() {
     const width = Math.max(1, this.canvas.clientWidth);
     const height = Math.max(1, this.canvas.clientHeight);
-    const ratio = Math.min(devicePixelRatio, this.quality.maxPixelRatio);
+    const ratio = Math.min(devicePixelRatio, this.quality.maxPixelRatio) * this.sharpness;
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
     this.lens.setSize(width, height, ratio);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.isBlank = true;
+  }
+
+  /** Draws fewer dots for a device that cannot keep up: 1 is every dot it has been given. */
+  sharpen(share) {
+    if (share !== this.sharpness) {
+      this.sharpness = share;
+      this.resize();
+    }
   }
 
   /** How far back the camera stands to fit this much of the world across and up the screen. */
@@ -113,12 +123,15 @@ export class Stage {
     this.moon.position.set(...LOOK.moon.from).multiplyScalar(1.8).add(this.moon.target.position);
   }
 
-  /** @param {(elapsed: number) => void} frame */
+  /** @param {(elapsed: number) => boolean | void} frame false when nothing has moved, so the last picture can stay */
   run(frame) {
     const clock = new THREE.Clock();
     let frames = 0;
     this.renderer.setAnimationLoop(() => {
-      frame(Math.min(0.1, clock.getDelta()));
+      if (frame(Math.min(0.1, clock.getDelta())) === false && !this.isBlank) {
+        return;
+      }
+      this.isBlank = false;
       this.lens.render(this.scene, this.camera);
       this.canvas.dataset.frames = String(++frames);
     });

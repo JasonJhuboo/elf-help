@@ -13,7 +13,7 @@ namespace ElfHelp.Web.Interop
         public static string ForChapter(int number) => Chapters[Math.Clamp(number, 1, Chapters.Count) - 1];
     }
 
-    // The names match EFFECTS in wwwroot/js/audio.js.
+    // The names match EFFECTS in wwwroot/js/sounds.js.
     public enum SoundEffect
     {
         Tap,
@@ -22,6 +22,9 @@ namespace ElfHelp.Web.Interop
         Clue,
         Solved,
         Fanfare,
+        ChapterEnd,
+        Page,
+        Travel,
     }
 
     // Silent until the player's first tap or key press, which the browser insists on.

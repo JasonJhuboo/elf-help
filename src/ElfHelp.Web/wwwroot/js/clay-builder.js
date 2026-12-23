@@ -29,6 +29,10 @@ function pointing(direction) {
   return new THREE.Quaternion().setFromUnitVectors(UP, direction.clone().normalize());
 }
 
+/** Squares along each side of a box, and how many of them at either end make the rounded edge. */
+const FINE_BOX = { steps: 10, edge: 3 };
+const COARSE_BOX = { steps: 6, edge: 2 };
+
 export class ClayBuilder {
   /** @param {number} detail 1 is fully rounded; phones use less */
   constructor(detail = 1) {
@@ -105,7 +109,7 @@ export class ClayBuilder {
 
   /** A box with soft edges. */
   block(at, size, radius, colour, options = {}) {
-    return this.add(softBoxGeometry(size, radius), colour, { at, ...options });
+    return this.add(softBoxGeometry(size, radius, this.detail < 0.7 ? COARSE_BOX : FINE_BOX), colour, { at, ...options });
   }
 
   ring(at, radius, thickness, colour, options = {}) {
@@ -191,17 +195,15 @@ function wormGeometry(points, radii, around, along) {
   return geometry;
 }
 
-function softBoxGeometry([width, height, depth], radius) {
-  const steps = 10;
+function softBoxGeometry([width, height, depth], radius, { steps, edge }) {
   const geometry = new THREE.BoxGeometry(2, 2, 2, steps, steps, steps);
   const points = geometry.getAttribute('position');
   const normals = geometry.getAttribute('normal');
   const half = [width / 2, height / 2, depth / 2];
   const r = Math.min(radius, ...half);
-  // The outer three rows on every side make the rounded edge; the rest is flat.
   const spread = (value, extent) => {
     const row = Math.round(((1 - Math.abs(value)) * steps) / 2);
-    const fromEdge = row <= 3 ? (row / 3) * r : r + ((extent - r) * (row - 3)) / (steps / 2 - 3);
+    const fromEdge = row <= edge ? (row / edge) * r : r + ((extent - r) * (row - edge)) / (steps / 2 - edge);
     return Math.sign(value) * (extent - fromEdge);
   };
   for (let index = 0; index < points.count; index++) {
