@@ -1,0 +1,35 @@
+@using System.Globalization
+@using ElfHelp.Application.Settings
+
+<Panel Title="Settings" OnClose="OnClose">
+    <div class="stack">
+        <label class="setting">Music
+            <input type="range" min="0" max="100" step="5" value="@Percent(Settings.MusicVolume)" data-first
+                   @oninput="change => ChangeAsync(Settings with { MusicVolume = Volume(change) })" />
+        </label>
+        <label class="setting">Voices and sounds
+            <input type="range" min="0" max="100" step="5" value="@Percent(Settings.EffectsVolume)"
+                   @oninput="change => ChangeAsync(Settings with { EffectsVolume = Volume(change) })" />
+        </label>
+        <button class="clay-button quiet" aria-pressed="@(Settings.Muted ? "true" : "false")"
+                @onclick="() => ChangeAsync(Settings with { Muted = !Settings.Muted })">@(Settings.Muted ? "Turn sound on" : "Mute everything")</button>
+    </div>
+</Panel>
+
+@code {
+    [Parameter, EditorRequired]
+    public GameSettings Settings { get; set; } = new GameSettings();
+
+    [Parameter]
+    public EventCallback<GameSettings> OnChange { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private static string Percent(double volume) => Math.Round(volume * 100).ToString(CultureInfo.InvariantCulture);
+
+    private static double Volume(ChangeEventArgs change) =>
+        double.Parse(change.Value?.ToString() ?? "0", CultureInfo.InvariantCulture) / 100;
+
+    private Task ChangeAsync(GameSettings settings) => OnChange.InvokeAsync(settings);
+}

@@ -1,0 +1,49 @@
+<div class="stalls" role="group" aria-label="Stalls">
+    @for (int index = 0; index < Puzzle.Stalls.Count; index++)
+    {
+        int stall = index;
+        <button class="stall @(Puzzle.IsSorted(stall) ? "sorted" : null)" disabled="@Puzzle.IsSolved" data-first="@(stall == 0)" aria-pressed="@(stall == picked ? "true" : "false")" aria-label="@Describe(stall)" @onclick="() => PickAsync(stall)">
+            @for (int place = 0; place < Puzzle.Room; place++)
+            {
+                <span class="standing">
+                    @if (place < Puzzle.Stalls[stall].Length)
+                    {
+                        <ReindeerPicture @key="@((stall, place))" Scarf="Puzzle.Stalls[stall][place]" />
+                    }
+                </span>
+            }
+        </button>
+    }
+</div>
+
+@code {
+    private int? picked;
+
+    [Parameter, EditorRequired]
+    public StallPuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private async Task PickAsync(int stall)
+    {
+        if (picked is not { } from)
+        {
+            picked = Puzzle.Stalls[stall].Length > 0 ? stall : null;
+            return;
+        }
+
+        picked = null;
+        if (from != stall)
+        {
+            Puzzle.Move(from, stall);
+            await OnMoved.InvokeAsync();
+        }
+    }
+
+    private string Describe(int stall)
+    {
+        string standing = string.Join(", ", Puzzle.Stalls[stall].Reverse().Select(scarf => ReindeerPicture.Names[scarf]));
+        return $"Stall {stall + 1}: {(standing.Length == 0 ? "empty" : $"{standing}, from the front")}";
+    }
+}

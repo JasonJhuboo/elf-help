@@ -1,0 +1,72 @@
+@using System.Globalization
+
+<div class="minecart-line">
+    <svg viewBox="-1 0 @(Puzzle.Columns + 2) @Puzzle.Rows" role="img" aria-label="@Describe()">
+        <rect x="-1" width="@(Puzzle.Columns + 2)" height="@Puzzle.Rows" rx=".3" fill="#4b4560" />
+        @foreach (TrackPlace rock in Puzzle.Rocks)
+        {
+            <g transform="translate(@rock.Column @rock.Row)">
+                <path d="M.1 .84 .2 .4 .46 .16 .74 .28 .92 .84z" fill="#8a86a3" stroke="#6a6684" stroke-width=".05" stroke-linejoin="round" /><path d="M.46 .16 .54 .5 .4 .84" fill="none" stroke="#a5a1bb" stroke-width=".05" />
+            </g>
+        }
+        <g transform="translate(-1 @Puzzle.EntryRow)">
+            <path d="M0 .36h1M0 .64h1" stroke="#dfe4ee" stroke-width=".07" />
+            <path d="M.12 .2h.76l-.12 .46H.24z" fill="#b3202c" stroke="#7f131d" stroke-width=".05" stroke-linejoin="round" /><circle cx=".32" cy=".74" r=".11" fill="#2b1712" /><circle cx=".68" cy=".74" r=".11" fill="#2b1712" />
+        </g>
+        <g transform="translate(@Puzzle.Columns @Puzzle.ExitRow)">
+            <path d="M.12 1V.5a.4 .4 0 0 1 .8 0V1z" fill="#1c2c62" stroke="#ffd257" stroke-width=".08" /><path d="M0 .36h.5M0 .64h.5" stroke="#dfe4ee" stroke-width=".07" />
+        </g>
+    </svg>
+    @for (int index = 0; index < Puzzle.Pieces.Count; index++)
+    {
+        int turning = index;
+        TrackPiece piece = Puzzle.Pieces[index];
+        <button class="track @(Puzzle.IsJoined(piece.Place) ? "joined" : null)" aria-disabled="@(Puzzle.IsSolved ? "true" : "false")" data-first="@(piece.Place == new TrackPlace(0, Puzzle.EntryRow))" style="@StyleOf(piece.Place)" aria-label="@Describe(piece)" @onclick="() => TurnAsync(turning)">
+            <svg viewBox="0 0 1 1" aria-hidden="true">
+                <g transform="rotate(@(piece.Turns * 90) .5 .5)" fill="none">
+                    @if (piece.IsBend)
+                    {
+                        <path d="M.1 .3v.4M.32 .2 .46 .62M.2 .32 .62 .46M.3 .1h.4" stroke="#a9683a" stroke-width=".1" stroke-linecap="round" />
+                        <path d="M0 .36A.36 .36 0 0 0 .36 0M0 .64A.64 .64 0 0 0 .64 0" stroke="#dfe4ee" stroke-width=".08" />
+                    }
+                    else
+                    {
+                        <path d="M.17 .22v.56M.5 .22v.56M.83 .22v.56" stroke="#a9683a" stroke-width=".11" stroke-linecap="round" />
+                        <path d="M0 .36h1M0 .64h1" stroke="#dfe4ee" stroke-width=".08" />
+                    }
+                </g>
+            </svg>
+        </button>
+    }
+</div>
+
+@code {
+    private static readonly IReadOnlyList<string> Sides = ["left", "top", "right", "bottom"];
+
+    [Parameter, EditorRequired]
+    public TrackPuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private Task TurnAsync(int piece)
+    {
+        Puzzle.Turn(piece);
+        return OnMoved.InvokeAsync();
+    }
+
+    // The picture has a column to spare on each side, for the cart and the way out.
+    private string StyleOf(TrackPlace place) => string.Create(
+        CultureInfo.InvariantCulture,
+        $"left: {(place.Column + 1) * 100d / (Puzzle.Columns + 2):0.##}%; top: {place.Row * 100d / Puzzle.Rows:0.##}%; width: {100d / (Puzzle.Columns + 2):0.##}%; height: {100d / Puzzle.Rows:0.##}%");
+
+    private string Describe() =>
+        $"A railway, {Puzzle.Columns} pieces across and {Puzzle.Rows} down. The cart comes in on the left of row {Puzzle.EntryRow + 1}. The way out is on the right of row {Puzzle.ExitRow + 1}.";
+
+    private string Describe(TrackPiece piece)
+    {
+        string first = Sides[piece.Turns];
+        string second = Sides[(piece.Turns + (piece.IsBend ? 1 : 2)) % Sides.Count];
+        return $"Track {piece.Place.Column + 1} across, {piece.Place.Row + 1} down, joining {first} and {second}{(Puzzle.IsJoined(piece.Place) ? ", reached" : null)}";
+    }
+}

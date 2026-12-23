@@ -1,0 +1,93 @@
+<Panel Title="@Puzzle.Title" Class="puzzle" OnClose="OnLeave">
+    <p class="note">@Puzzle.Instructions</p>
+    <div class="puzzle-board">
+        @if (Puzzle is GearPuzzle gears)
+        {
+            <GearBoardView Puzzle="gears" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is ToySequencePuzzle toys)
+        {
+            <ToyParadeView Puzzle="toys" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is TornNotePuzzle note)
+        {
+            <TornNoteView Puzzle="note" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is SlidePuzzle slide)
+        {
+            <IceSlideView Puzzle="slide" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is SignalFlagPuzzle flags)
+        {
+            <SignalFlagsView Puzzle="flags" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is BeamPuzzle beam)
+        {
+            <MoonbeamView Puzzle="beam" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is MelodyPuzzle melody)
+        {
+            <MoonbellsView Puzzle="melody" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is StallPuzzle stalls)
+        {
+            <StallsView Puzzle="stalls" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is TrailPuzzle trails)
+        {
+            <TrailsView Puzzle="trails" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is RiddlePuzzle riddles)
+        {
+            <RiddlesView Puzzle="riddles" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is TrackPuzzle track)
+        {
+            <MinecartView Puzzle="track" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is ShrinkPuzzle shrink)
+        {
+            <MushroomMazeView Puzzle="shrink" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is TurningPuzzle turning)
+        {
+            <TurningGlobeView Puzzle="turning" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is StarMapPuzzle stars)
+        {
+            <StarMapView Puzzle="stars" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is ReflectionPuzzle reflections)
+        {
+            <IceWindowView Puzzle="reflections" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is AlibiPuzzle alibis)
+        {
+            <AlibisView Puzzle="alibis" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is CasePuzzle theCase)
+        {
+            <CaseView Puzzle="theCase" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is LiftPuzzle lift)
+        {
+            <LiftView Puzzle="lift" OnMoved="MovedAsync" />
+        }
+        else if (Puzzle is MeasurePuzzle measure)
+        {
+            <MeasureView Puzzle="measure" OnMoved="MovedAsync" />
+        }
+    </div>
+    <p class="feedback" role="status">@(hint ?? Puzzle.Feedback.Message)</p>
+    <div class="answers">
+        @if (Puzzle.IsSolved)
+        {
+            <button @key="@("done")" class="clay-button small" data-first @onclick="OnSolved">Hooray!</button>
+        }
+        else
+        {
+            <button @key="@("hint")" class="clay-button small quiet" @onclick="ShowHint">Hint</button>
+            <button @key="@("reset")" class="clay-button small quiet" @onclick="StartAgain">Start again</button>
+        }
+    </div>
+</Panel>

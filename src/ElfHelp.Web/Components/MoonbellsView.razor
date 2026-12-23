@@ -1,0 +1,107 @@
+@implements IDisposable
+@inject IGameAudio Audio
+
+<ol class="phrases" aria-label="@($"{Puzzle.PhrasesDone} of {Puzzle.Phrases.Count} bits of the tune done")">
+    @for (int index = 0; index < Puzzle.Phrases.Count; index++)
+    {
+        <li class="@(index < Puzzle.PhrasesDone ? "done" : index == Puzzle.PhrasesDone ? "now" : null)">@Puzzle.Phrases[index].Count notes</li>
+    }
+</ol>
+<div class="moonbells" role="group" aria-label="Moonbells">
+    @for (int index = 0; index < Puzzle.Bells.Count; index++)
+    {
+        int bell = index;
+        <button class="moonbell @(bell == ringing ? "ringing" : null)" data-first="@(bell == 0)" aria-disabled="@(isPlaying ? "true" : "false")" @onclick="() => RingAsync(bell)">
+            <svg viewBox="0 0 60 74" aria-hidden="true" style="width: @(100 - bell * 7)%">
+                <path d="M30 14C30 4 40 2 46 6" fill="none" stroke="#57a862" stroke-width="5" stroke-linecap="round" />
+                <circle cx="30" cy="62" r="7" fill="#ffe9a8" />
+                <path d="M30 12c14 0 17 14 18 28 .6 9 4 13 8 17-6 5-13 2-17-1-3 5-15 5-18 0-4 3-11 6-17 1 4-4 7.4-8 8-17 1-14 4-28 18-28z" fill="@Colours[bell]" stroke="#3a2320" stroke-width="2" stroke-linejoin="round" />
+                <path d="M22 22q-5 8-5 18" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round" />
+            </svg>
+            <span>@Puzzle.Bells[bell]</span>
+        </button>
+    }
+</div>
+<button class="clay-button small listen" disabled="@(Puzzle.IsSolved || isPlaying)" @onclick="PlayAsync">@(isPlaying ? "Listen..." : "Hear it again")</button>
+
+@code {
+    private const int NoteMilliseconds = 520;
+    private const int GapMilliseconds = 110;
+    private const int PauseMilliseconds = 900;
+    private const int TapMilliseconds = 220;
+
+    private static readonly IReadOnlyList<string> Colours = ["#e4483f", "#f7cf3c", "#4fb866", "#4a94e0", "#a678d8"];
+
+    private readonly CancellationTokenSource leaving = new CancellationTokenSource();
+    private int? ringing;
+    private bool isPlaying;
+
+    [Parameter, EditorRequired]
+    public MelodyPuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    public void Dispose()
+    {
+        leaving.Cancel();
+        leaving.Dispose();
+    }
+
+    protected override Task OnInitializedAsync() => PlayAsync();
+
+    private async Task RingAsync(int bell)
+    {
+        if (isPlaying || Puzzle.IsSolved)
+        {
+            return;
+        }
+
+        int phrase = Puzzle.PhrasesDone;
+        await Audio.RingAsync(bell);
+        PuzzleFeedback feedback = Puzzle.Ring(bell);
+        await OnMoved.InvokeAsync();
+        bool startsAgain = feedback.Outcome == PuzzleOutcome.WrongWay || Puzzle.PhrasesDone != phrase;
+        if (startsAgain && !Puzzle.IsSolved)
+        {
+            await PlayAsync();
+        }
+        else
+        {
+            await LightAsync(bell, TapMilliseconds);
+        }
+    }
+
+    // Plays the bit of the tune to copy, lighting each bell in turn.
+    private async Task PlayAsync()
+    {
+        isPlaying = true;
+        await WaitAsync(PauseMilliseconds);
+        foreach (int bell in Puzzle.Phrase)
+        {
+            if (leaving.IsCancellationRequested)
+            {
+                return;
+            }
+
+            await Audio.RingAsync(bell);
+            await LightAsync(bell, NoteMilliseconds);
+            await WaitAsync(GapMilliseconds);
+        }
+
+        isPlaying = false;
+    }
+
+    private async Task LightAsync(int bell, int milliseconds)
+    {
+        ringing = bell;
+        StateHasChanged();
+        await WaitAsync(milliseconds);
+        ringing = null;
+        StateHasChanged();
+    }
+
+    // Closing the puzzle ends the wait early, and that is not a fault.
+    private Task WaitAsync(int milliseconds) =>
+        leaving.IsCancellationRequested ? Task.CompletedTask : Task.Delay(milliseconds, leaving.Token).ContinueWith(_ => { }, TaskScheduler.Current);
+}

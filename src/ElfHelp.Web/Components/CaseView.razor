@@ -1,0 +1,40 @@
+@if (Puzzle.IsReadyToName)
+{
+    <div class="faces wide" role="group" aria-label="Who was it?">
+        @foreach (Suspect suspect in Puzzle.Suspects)
+        {
+            <button @key="suspect" class="face @(Puzzle.IsSolved && suspect.IsCulprit ? "used" : null)" data-first="@(suspect == Puzzle.Suspects[0])" aria-disabled="@(Puzzle.IsSolved ? "true" : "false")" @onclick="() => NameAsync(suspect)">
+                <FacePicture Who="@suspect.Name" /><span>@suspect.Name</span>
+            </button>
+        }
+    </div>
+}
+else
+{
+    <div class="case" role="group" aria-label="Clues">
+        @foreach (CaseClue clue in Puzzle.Clues)
+        {
+            <button @key="clue" class="suspect @(Puzzle.IsPinned(clue) ? "used" : null)" data-first="@(clue == Puzzle.Clues[0])" aria-pressed="@(Puzzle.IsPinned(clue) ? "true" : "false")" @onclick="() => PinAsync(clue)">@(Puzzle.IsPinned(clue) ? "📌 " : null)@clue.Title</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public CasePuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private Task PinAsync(CaseClue clue)
+    {
+        Puzzle.Pin(clue);
+        return OnMoved.InvokeAsync();
+    }
+
+    private Task NameAsync(Suspect suspect)
+    {
+        Puzzle.Name(suspect);
+        return OnMoved.InvokeAsync();
+    }
+}

@@ -1,0 +1,16 @@
+<svg viewBox="0 0 240 56" aria-hidden="true">
+    @for (int step = 0; step < Steps; step++)
+    {
+        <g transform="translate(@((step + .5) * 240 / Steps) @(step % 2 == 0 ? 18 : 38)) rotate(90) scale(@(Trail.IsBig ? "1.3" : ".75"))" fill="#4d6299">
+            <path d="M-1.5 11C-10 11-11 2-8-4c2-5 5-8 6.5-8z" />
+            <path d="@(Trail.IsChipped ? "M1.5 11C10 11 11 5 9.5 1L4.5-1 6-7C4-10 2.5-12 1.5-12z" : "M1.5 11C10 11 11 2 8-4 6-9 3-12 1.5-12z")" />
+        </g>
+    }
+</svg>
+
+@code {
+    [Parameter, EditorRequired]
+    public HoofTrail Trail { get; set; } = null!;
+
+    private int Steps => Trail.IsFarApart ? 4 : 8;
+}

@@ -1,0 +1,46 @@
+<div class="trails" role="group" aria-label="Trails">
+    @for (int index = 0; index < Puzzle.Trails.Count; index++)
+    {
+        int trail = index;
+        <button class="trail" disabled="@Puzzle.IsSolved" data-first="@(trail == 0)" aria-pressed="@(trail == picked ? "true" : "false")" aria-label="@Describe(trail)" @onclick="() => picked = trail">
+            <HoofprintsPicture Trail="Puzzle.Trails[trail]" />
+            <span>@(Puzzle.OwnerOf(trail)?.Name ?? "?")</span>
+        </button>
+    }
+</div>
+<div class="herd" role="group" aria-label="Reindeer">
+    @for (int index = 0; index < Puzzle.Herd.Count; index++)
+    {
+        int reindeer = index;
+        <button class="suspect @(Puzzle.IsUsed(reindeer) ? "used" : null)" disabled="@Puzzle.IsSolved" aria-disabled="@(picked is null ? "true" : "false")" @onclick="() => MatchAsync(reindeer)">
+            <b>@Puzzle.Herd[reindeer].Name</b> @Puzzle.Herd[reindeer].Clue
+        </button>
+    }
+</div>
+
+@code {
+    private int? picked;
+
+    [Parameter, EditorRequired]
+    public TrailPuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private async Task MatchAsync(int reindeer)
+    {
+        if (picked is { } trail)
+        {
+            picked = null;
+            Puzzle.Match(trail, reindeer);
+            await OnMoved.InvokeAsync();
+        }
+    }
+
+    private string Describe(int trail)
+    {
+        (bool isBig, bool isFarApart, bool isChipped) = Puzzle.Trails[trail];
+        string looks = $"{(isBig ? "big" : "small")} prints, {(isFarApart ? "far apart" : "close together")}, {(isChipped ? "with a chip" : "no chips")}";
+        return $"Trail {trail + 1}: {looks}. {Puzzle.OwnerOf(trail)?.Name ?? "No name yet"}";
+    }
+}

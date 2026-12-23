@@ -1,0 +1,257 @@
+{
+  "tracks": [
+    {
+      "id": "menu",
+      "title": "Snowfall at the Workshop",
+      "durationSeconds": 60,
+      "sampleRate": 44100,
+      "loopStartSample": 8192,
+      "loopEndSample": 2654192,
+      "totalSamples": 2662384,
+      "files": [
+        {
+          "format": "opus",
+          "url": "audio/music/menu.opus",
+          "mime": "audio/ogg; codecs=opus",
+          "bytes": 910109
+        },
+        {
+          "format": "mp3",
+          "url": "audio/music/menu.mp3",
+          "mime": "audio/mpeg",
+          "bytes": 967156
+        }
+      ]
+    },
+    {
+      "id": "workshop",
+      "title": "The Toymakers' March",
+      "durationSeconds": 120,
+      "sampleRate": 44100,
+      "loopStartSample": 8192,
+      "loopEndSample": 5300192,
+      "totalSamples": 5308384,
+      "files": [
+        {
+          "format": "opus",
+          "url": "audio/music/workshop.opus",
+          "mime": "audio/ogg; codecs=opus",
+          "bytes": 1905273
+        },
+        {
+          "format": "mp3",
+          "url": "audio/music/workshop.mp3",
+          "mime": "audio/mpeg",
+          "bytes": 1926790
+        }
+      ]
+    },
+    {
+      "id": "cottage",
+      "title": "Kettle on the Hearth",
+      "durationSeconds": 120,
+      "sampleRate": 44100,
+      "loopStartSample": 8192,
+      "loopEndSample": 5300192,
+      "totalSamples": 5308384,
+      "files": [
+        {
+          "format": "opus",
+          "url": "audio/music/cottage.opus",
+          "mime": "audio/ogg; codecs=opus",
+          "bytes": 1826319
+        },
+        {
+          "format": "mp3",
+          "url": "audio/music/cottage.mp3",
+          "mime": "audio/mpeg",
+          "bytes": 1926790
+        }
+      ]
+    },
+    {
+      "id": "harbour",
+      "title": "The Penguin Shuffle",
+      "durationSeconds": 120,
+      "sampleRate": 44100,
+      "loopStartSample": 8192,
+      "loopEndSample": 5300192,
+      "totalSamples": 5308384,
+      "files": [
+        {
+          "format": "opus",
+          "url": "audio/music/harbour.opus",
+          "mime": "audio/ogg; codecs=opus",
+          "bytes": 1924871
+        },
+        {
+          "format": "mp3",
+          "url": "audio/music/harbour.mp3",
+          "mime": "audio/mpeg",
+          "bytes": 1926790
+        }
+      ]
+    },
+    {
+      "id": "forest",
+      "title": "Lanterns Under the Leaves",
+      "durationSeconds": 120,
+      "sampleRate": 44100,
+      "loopStartSample": 8192,
+      "loopEndSample": 5300192,
+      "totalSamples": 5308384,
+      "files": [
+        {
+          "format": "opus",
+          "url": "audio/music/forest.opus",
+          "mime": "audio/ogg; codecs=opus",
+          "bytes": 1942829
+        },
+        {
+          "format": "mp3",
+          "url": "audio/music/forest.mp3",
+          "mime": "audio/mpeg",
+          "bytes": 1926790
+        }
+      ]
+    },
+    {
+      "id": "ridge",
+      "title": "Over the Ridge by Starlight",
+      "durationSeconds": 120,
+      "sampleRate": 44100,
+      "loopStartSample": 8192,
+      "loopEndSample": 5300192,
+      "totalSamples": 5308384,
+      "files": [
+        {
+          "format": "opus",
+          "url": "audio/music/ridge.opus",
+          "mime": "audio/ogg; codecs=opus",
+          "bytes": 1619680
+        },
+        {
+          "format": "mp3",
+          "url": "audio/music/ridge.mp3",
+          "mime": "audio/mpeg",
+          "bytes": 1926790
+        }
+      ]
+    },
+    {
+      "id": "tunnels",
+      "title": "It Wasn't Us",
+      "durationSeconds": 120,
+      "sampleRate": 44100,
+      "loopStartSample": 8192,
+      "loopEndSample": 5300192,
+      "totalSamples": 5308384,
+      "files": [
+        {
+          "format": "opus",
+          "url": "audio/music/tunnels.opus",
+          "mime": "audio/ogg; codecs=opus",
+          "bytes": 1736447
+        },
+        {
+          "format": "mp3",
+          "url": "audio/music/tunnels.mp3",
+          "mime": "audio/mpeg",
+          "bytes": 1926790
+        }
+      ]
+    },
+    {
+      "id": "globe",
+      "title": "Round and Round the Snow Globe",
+      "durationSeconds": 120,
+      "sampleRate": 44100,
+      "loopStartSample": 8192,
+      "loopEndSample": 5300192,
+      "totalSamples": 5308384,
+      "files": [
+        {
+          "format": "opus",
+          "url": "audio/music/globe.opus",
+          "mime": "audio/ogg; codecs=opus",
+          "bytes": 2042032
+        },
+        {
+          "format": "mp3",
+          "url": "audio/music/globe.mp3",
+          "mime": "audio/mpeg",
+          "bytes": 1926790
+        }
+      ]
+    },
+    {
+      "id": "aurora",
+      "title": "Dancing Under the Aurora",
+      "durationSeconds": 120,
+      "sampleRate": 44100,
+      "loopStartSample": 8192,
+      "loopEndSample": 5300192,
+      "totalSamples": 5308384,
+      "files": [
+        {
+          "format": "opus",
+          "url": "audio/music/aurora.opus",
+          "mime": "audio/ogg; codecs=opus",
+          "bytes": 1740539
+        },
+        {
+          "format": "mp3",
+          "url": "audio/music/aurora.mp3",
+          "mime": "audio/mpeg",
+          "bytes": 1926790
+        }
+      ]
+    },
+    {
+      "id": "council",
+      "title": "The Case of the Missing Crumbs",
+      "durationSeconds": 120,
+      "sampleRate": 44100,
+      "loopStartSample": 8192,
+      "loopEndSample": 5300192,
+      "totalSamples": 5308384,
+      "files": [
+        {
+          "format": "opus",
+          "url": "audio/music/council.opus",
+          "mime": "audio/ogg; codecs=opus",
+          "bytes": 1584738
+        },
+        {
+          "format": "mp3",
+          "url": "audio/music/council.mp3",
+          "mime": "audio/mpeg",
+          "bytes": 1926790
+        }
+      ]
+    },
+    {
+      "id": "bakery",
+      "title": "Something Smells of Gingerbread",
+      "durationSeconds": 120,
+      "sampleRate": 44100,
+      "loopStartSample": 8192,
+      "loopEndSample": 5300192,
+      "totalSamples": 5308384,
+      "files": [
+        {
+          "format": "opus",
+          "url": "audio/music/bakery.opus",
+          "mime": "audio/ogg; codecs=opus",
+          "bytes": 1710668
+        },
+        {
+          "format": "mp3",
+          "url": "audio/music/bakery.mp3",
+          "mime": "audio/mpeg",
+          "bytes": 1926790
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+<ul class="rules">
+    @foreach (AlibiRule rule in Puzzle.Rules)
+    {
+        <li class="@(Puzzle.IsMet(rule) ? "met" : null)">@(Puzzle.IsMet(rule) ? "✓" : "•") @rule.Text</li>
+    }
+</ul>
+<div class="faces" role="group" aria-label="People">
+    @foreach (string person in Puzzle.People)
+    {
+        <button class="face @(Puzzle.IsPlaced(person) ? "used" : null)" data-first="@(person == Puzzle.People[0])" aria-disabled="@(Puzzle.IsSolved ? "true" : "false")" aria-pressed="@(person == picked ? "true" : "false")" @onclick="() => picked = person">
+            <FacePicture Who="@person" /><span>@person</span>
+        </button>
+    }
+</div>
+<div class="spots" role="group" aria-label="Places">
+    @foreach (string place in Puzzle.Places)
+    {
+        <button class="suspect spot @(Puzzle.PersonAt(place) is null ? null : "used")" aria-disabled="@(picked is null || Puzzle.IsSolved ? "true" : "false")" aria-label="@($"{place}: {Puzzle.PersonAt(place) ?? "nobody yet"}")" @onclick="() => PutAsync(place)">
+            <span>@place</span><b>@(Puzzle.PersonAt(place) ?? "?")</b>
+        </button>
+    }
+</div>
+
+@code {
+    private string? picked;
+
+    [Parameter, EditorRequired]
+    public AlibiPuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private Task PutAsync(string place)
+    {
+        if (picked is not { } person)
+        {
+            return Task.CompletedTask;
+        }
+
+        picked = null;
+        Puzzle.Put(person, place);
+        return OnMoved.InvokeAsync();
+    }
+}

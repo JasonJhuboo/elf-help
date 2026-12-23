@@ -1,0 +1,46 @@
+<div class="star-map">
+    <div class="star-sky">
+        <svg viewBox="0 0 100 100" role="img" aria-label="A map of the stars">
+            <rect width="100" height="100" rx="6" fill="#222c63" />
+            @foreach (StarLine line in Puzzle.Lines)
+            {
+                <line class="@(Puzzle.IsDrawn(line) ? "drawn" : null)" x1="@Puzzle.Stars[line.From].Across" y1="@Puzzle.Stars[line.From].Down" x2="@Puzzle.Stars[line.To].Across" y2="@Puzzle.Stars[line.To].Down" />
+            }
+        </svg>
+        @for (int index = 0; index < Puzzle.Stars.Count; index++)
+        {
+            int star = index;
+            <button class="star" aria-disabled="@(Puzzle.IsSolved ? "true" : "false")" aria-pressed="@(Puzzle.Pencil == star ? "true" : "false")" data-first="@(star == 0)" style="left: @(Puzzle.Stars[star].Across)%; top: @(Puzzle.Stars[star].Down)%" aria-label="@Describe(star)" @onclick="() => PickAsync(star)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.1 6.6 7.2 .9-5.3 5 1.4 7.1L12 17.6l-6.4 3.5L7 14 1.7 9l7.2-.9z" /></svg><span>@(star + 1)</span>
+            </button>
+        }
+    </div>
+    <button class="clay-button small quiet" aria-disabled="@(Puzzle.IsSolved || Puzzle.Pencil is null ? "true" : "false")" @onclick="StepBack">Rub out a line</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public StarMapPuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private Task PickAsync(int star)
+    {
+        Puzzle.Pick(star);
+        return OnMoved.InvokeAsync();
+    }
+
+    private Task StepBack()
+    {
+        Puzzle.StepBack();
+        return OnMoved.InvokeAsync();
+    }
+
+    private string Describe(int star)
+    {
+        IEnumerable<int> left = Puzzle.Lines.Where(line => !Puzzle.IsDrawn(line) && (line.From == star || line.To == star)).Select(line => (line.From == star ? line.To : line.From) + 1);
+        string lines = string.Join(", ", left);
+        return $"Star {star + 1}{(lines.Length == 0 ? ", no lines left" : $", lines left to {lines}")}";
+    }
+}

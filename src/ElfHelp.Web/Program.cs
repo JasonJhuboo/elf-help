@@ -1,0 +1,34 @@
+using ElfHelp.Application.Areas;
+using ElfHelp.Application.Clues;
+using ElfHelp.Application.Content;
+using ElfHelp.Application.Play;
+using ElfHelp.Application.Puzzles;
+using ElfHelp.Application.Rendering;
+using ElfHelp.Application.Saving;
+using ElfHelp.Application.Settings;
+using ElfHelp.Web;
+using ElfHelp.Web.Interop;
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using Microsoft.JSInterop;
+
+WebAssemblyHostBuilder builder = WebAssemblyHostBuilder.CreateDefault(args);
+builder.RootComponents.Add<App>("#app");
+builder.Services.AddSingleton<IAreaCatalogue, AreaCatalogue>();
+builder.Services.AddSingleton<IRenderQualityPolicy, RenderQualityPolicy>();
+builder.Services.AddSingleton<IChapterCatalogue, ChapterCatalogue>();
+builder.Services.AddSingleton<IDiscoveryCatalogue, DiscoveryCatalogue>();
+builder.Services.AddSingleton<IPuzzleCatalogue, PuzzleCatalogue>();
+builder.Services.AddSingleton<IPlaceCatalogue, PlaceCatalogue>();
+builder.Services.AddSingleton<IWorldGuide, WorldGuide>();
+builder.Services.AddSingleton<IVisitPlanner, VisitPlanner>();
+builder.Services.AddSingleton<IClueBook, ClueBook>();
+builder.Services.AddSingleton<ISaveStore>(services => new BrowserStore(services.GetRequiredService<IJSRuntime>(), "elf-help.save"));
+builder.Services.AddSingleton<ISettingsStore>(services => new BrowserStore(services.GetRequiredService<IJSRuntime>(), "elf-help.settings"));
+builder.Services.AddSingleton<ISaveGameService, SaveGameService>();
+builder.Services.AddSingleton<ISettingsService, SettingsService>();
+builder.Services.AddSingleton<IStoryPlayer, StoryPlayer>();
+builder.Services.AddSingleton<IGameAudio, GameAudio>();
+builder.Services.AddTransient<IGameView, GameView>();
+builder.Services.AddTransient<ICastView, CastView>();
+
+await builder.Build().RunAsync();

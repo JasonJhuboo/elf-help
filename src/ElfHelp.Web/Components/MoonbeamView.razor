@@ -1,0 +1,79 @@
+@using System.Globalization
+
+<div class="moonbeam">
+    <svg viewBox="-.7 0 @(Puzzle.Columns + .7) @Puzzle.Rows" role="img" aria-label="@Describe()">
+        <rect width="@Puzzle.Columns" height="@Puzzle.Rows" rx=".3" fill="#33437f" />
+        @for (int row = 0; row < Puzzle.Rows; row++)
+        {
+            @for (int column = 0; column < Puzzle.Columns; column++)
+            {
+                <rect x="@(column + .04)" y="@(row + .04)" width=".92" height=".92" rx=".2" fill="@((row + column) % 2 == 0 ? "#41529a" : "#3b4b90")" />
+            }
+        }
+        <polyline class="beam wide" points="@BeamPoints()" />
+        <polyline class="beam" points="@BeamPoints()" />
+        <circle cx="-.34" cy="@(Puzzle.BeamRow + .5)" r=".28" fill="#ffd257" />
+        <circle cx="-.24" cy="@(Puzzle.BeamRow + .42)" r=".2" fill="#fffaf0" />
+        @foreach (GladePlace tree in Puzzle.Trees)
+        {
+            <g transform="translate(@tree.Column @tree.Row)">
+                <path d="M.44 .7h.12v.2h-.12z" fill="#7d4726" /><path d="M.5 .08 .86 .76H.14z" fill="#2c7a4b" stroke="#2c7a4b" stroke-width=".06" stroke-linejoin="round" /><path d="M.5 .08 .64 .36 .5 .44 .36 .36z" fill="#fff" />
+            </g>
+        }
+        @foreach (GladePlace flower in Puzzle.Flowers)
+        {
+            <g transform="translate(@(flower.Column + .5) @(flower.Row + .5))">
+                @for (int petal = 0; petal < 6; petal++)
+                {
+                    <ellipse cx="0" cy="-.2" rx=".1" ry=".15" transform="rotate(@(petal * 60))" fill="@(Puzzle.IsLit(flower) ? "#ffb3d9" : "#7f86b8")" />
+                }
+                <circle r=".11" fill="@(Puzzle.IsLit(flower) ? "#ffd75c" : "#a3a8cc")" />
+            </g>
+        }
+        <g transform="translate(@Puzzle.Crystal.Column @Puzzle.Crystal.Row)" stroke="#fffaf0" stroke-width=".04" stroke-linejoin="round">
+            <path d="M.5 .06 .8 .36 .7 .92H.3L.2 .36z" fill="@(Puzzle.IsLit(Puzzle.Crystal) ? "#8ff0ff" : "#6675b5")" /><path d="M.2 .36h.6M.5 .06 .42 .36 .46 .92" fill="none" />
+        </g>
+    </svg>
+    @for (int index = 0; index < Puzzle.Mirrors.Count; index++)
+    {
+        int turning = index;
+        Mirror mirror = Puzzle.Mirrors[index];
+        <button class="mirror @(Puzzle.IsLit(mirror.Place) ? "lit" : null)" disabled="@Puzzle.IsSolved" data-first="@(mirror.Place.Row == Puzzle.BeamRow)" style="@StyleOf(mirror.Place)" aria-label="@Describe(mirror)" @onclick="() => TurnAsync(turning)">
+            <span style="rotate: @(mirror.LeansRight ? -45 : 45)deg"></span>
+        </button>
+    }
+</div>
+
+@code {
+    // The moon's share of the picture, in squares.
+    private const double MoonWidth = .7;
+
+    [Parameter, EditorRequired]
+    public BeamPuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private Task TurnAsync(int mirror)
+    {
+        Puzzle.Turn(mirror);
+        return OnMoved.InvokeAsync();
+    }
+
+    private string BeamPoints() => string.Create(CultureInfo.InvariantCulture, $"-.3,{Puzzle.BeamRow + .5} ") + string.Join(' ', Puzzle.Beam.Select(PointOf));
+
+    private string PointOf(GladePlace place) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Math.Clamp(place.Column + .5, 0, Puzzle.Columns)},{Math.Clamp(place.Row + .5, 0, Puzzle.Rows)}");
+
+    private string StyleOf(GladePlace place) => string.Create(
+        CultureInfo.InvariantCulture,
+        $"left: {(place.Column + MoonWidth) * 100 / (Puzzle.Columns + MoonWidth):0.##}%; top: {place.Row * 100d / Puzzle.Rows:0.##}%; width: {100 / (Puzzle.Columns + MoonWidth):0.##}%; height: {100d / Puzzle.Rows:0.##}%");
+
+    private string Describe() =>
+        $"A glade, {Puzzle.Columns} squares by {Puzzle.Rows}. Moonlight comes in from the left of row {Puzzle.BeamRow + 1}. The crystal is {Place(Puzzle.Crystal)}. Flowers: {string.Join("; ", Puzzle.Flowers.Select(Place))}. Trees: {string.Join("; ", Puzzle.Trees.Select(Place))}.";
+
+    private string Describe(Mirror mirror) =>
+        $"Mirror {Place(mirror.Place)}, leaning {(mirror.LeansRight ? "right" : "left")}{(Puzzle.IsLit(mirror.Place) ? ", lit" : null)}";
+
+    private static string Place(GladePlace place) => $"{place.Column + 1} across, {place.Row + 1} down";
+}

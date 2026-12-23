@@ -1,0 +1,23 @@
+<nav class="main-menu" data-menu aria-label="Main menu">
+    <h1><span class="logo">Elf Help</span><span class="tagline">The Cookie Conspiracy</span></h1>
+    @if (CanContinue)
+    {
+        <button class="clay-button" data-first @onclick="OnContinue">Continue</button>
+    }
+    <button class="clay-button @(CanContinue ? "quiet" : null)" @onclick="OnNewGame">New Game</button>
+    <button class="clay-button quiet" @onclick="OnSettings">Settings</button>
+</nav>
+
+@code {
+    [Parameter]
+    public bool CanContinue { get; set; }
+
+    [Parameter]
+    public EventCallback OnContinue { get; set; }
+
+    [Parameter]
+    public EventCallback OnNewGame { get; set; }
+
+    [Parameter]
+    public EventCallback OnSettings { get; set; }
+}

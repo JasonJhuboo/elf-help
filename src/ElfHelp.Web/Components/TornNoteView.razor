@@ -1,0 +1,67 @@
+@using System.Globalization
+
+<div class="torn-note @(Puzzle.IsSolved ? "whole" : null)" style="grid-template-columns: repeat(@Puzzle.Columns, 1fr)">
+    @for (int index = 0; index < Puzzle.Pieces.Count; index++)
+    {
+        int place = index;
+        NotePiece piece = Puzzle.Pieces[place];
+        <button class="scrap" disabled="@Puzzle.IsSolved" data-first="@(place == 0)" aria-pressed="@(place == picked ? "true" : "false")" aria-label="@Describe(place)" @onclick="() => PickAsync(place)">
+            <svg @key="piece.Home" viewBox="@ViewBoxOf(piece)" style="rotate: @(piece.QuarterTurns * 90)deg" aria-hidden="true">
+                <rect width="3" height="2" fill="#fffdf2" />
+                <path d="M.1 .1h2.8v1.8H.1z" class="note-border" />
+                @for (int line = 0; line < Puzzle.NoteText.Count; line++)
+                {
+                    bool isSignature = line >= SignatureStart;
+                    <g><text x="@(isSignature ? "2.8" : ".2")" y="@Baselines[line]" text-anchor="@(isSignature ? "end" : "start")">@Puzzle.NoteText[line]</text></g>
+                }
+            </svg>
+        </button>
+    }
+</div>
+
+@code {
+    private const int SignatureStart = 4;
+
+    private static readonly IReadOnlyList<string> Baselines = [".38", ".62", ".86", "1.24", "1.52", "1.78"];
+
+    private int? picked;
+
+    [Parameter, EditorRequired]
+    public TornNotePuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private string ViewBoxOf(NotePiece piece) =>
+        string.Create(CultureInfo.InvariantCulture, $"{piece.Home % Puzzle.Columns} {piece.Home / Puzzle.Columns} 1 1");
+
+    private string Describe(int place) =>
+        $"Piece {place + 1}, {(Puzzle.IsInPlace(place) ? "in place" : "not in place yet")}";
+
+    // The first tap picks a piece up; the same piece again turns it, another swaps with it.
+    private Task PickAsync(int place)
+    {
+        if (picked is null)
+        {
+            picked = place;
+            return Task.CompletedTask;
+        }
+
+        if (picked == place)
+        {
+            Puzzle.Turn(place);
+        }
+        else
+        {
+            Puzzle.Swap(picked.Value, place);
+            picked = null;
+        }
+
+        if (Puzzle.IsSolved)
+        {
+            picked = null;
+        }
+
+        return OnMoved.InvokeAsync();
+    }
+}

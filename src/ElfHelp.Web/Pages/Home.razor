@@ -1,0 +1,57 @@
+@page "/"
+
+<PageTitle>Elf Help</PageTitle>
+
+<main class="game">
+    <canvas @ref="canvas" class="world" tabindex="-1" aria-label="The North Pole. Use the arrow keys, tap the snow or use a gamepad to walk."></canvas>
+    <div @ref="touchStick" class="touch-stick" hidden="@(screen != Screen.Walking)" aria-hidden="true"><div class="touch-knob"></div></div>
+
+    @if (screen == Screen.Walking && gains.Count > 0)
+    {
+        <p class="toast" role="status">@string.Join(" ", gains)</p>
+    }
+
+    @switch (screen)
+    {
+        case Screen.Title:
+            <TitleScreen OnStart="() => ShowAsync(Screen.Menu)" />
+            break;
+        case Screen.Menu:
+            <MainMenu CanContinue="canContinue" OnContinue="ContinueAsync" OnNewGame="() => ShowAsync(Screen.NewGame)" OnSettings="OpenSettingsAsync" />
+            break;
+        case Screen.NewGame:
+            <NewGamePanel WillReplaceSave="canContinue" OnWear="TryOnAsync" OnBegin="BeginAsync" OnBack="LeaveNewGameAsync" />
+            break;
+        case Screen.Settings:
+            <SettingsPanel Settings="settings" OnChange="ChangeSettingsAsync" OnClose="() => ShowAsync(beforeSettings)" />
+            break;
+        case Screen.Walking:
+            <Hud Objective="@Story.Objective?.Text" ClueCount="Story.State.Clues.Count" Prompt="@loop.Visit?.Current?.Spot.Prompt"
+                 OnAct="ActAsync" OnClues="() => ShowAsync(Screen.Clues)" OnPause="() => ShowAsync(Screen.Paused)" />
+            break;
+        case Screen.Talking when conversation?.Current is { } line:
+            <DialogueBox Line="line" OnNext="NextLineAsync" OnChoose="ChooseAsync" />
+            break;
+        case Screen.Puzzle when puzzle is not null:
+            <PuzzlePanel Puzzle="puzzle" OnSolved="FinishPuzzleAsync" OnLeave="() => ShowAsync(Screen.Walking)" />
+            break;
+        case Screen.Clues:
+            <ClueBookPanel State="Story.State" OnClose="() => ShowAsync(Screen.Walking)" />
+            break;
+        case Screen.Paused:
+            <Panel Title="Paused" OnClose="() => ShowAsync(Screen.Walking)">
+                <div class="stack">
+                    <button class="clay-button" data-first @onclick="() => ShowAsync(Screen.Walking)">Carry on</button>
+                    <button class="clay-button quiet" @onclick="OpenSettingsAsync">Settings</button>
+                    <button class="clay-button quiet" @onclick="BackToMenuAsync">Save and quit</button>
+                </div>
+            </Panel>
+            break;
+        case Screen.ChapterEnd when finished is { } last && !hasNextChapter:
+            <TheEndPanel Chapter="last" State="Story.State" OnMenu="BackToMenuAsync" />
+            break;
+        case Screen.ChapterEnd when finished is { } chapter:
+            <ChapterEndPanel Chapter="chapter" OnNext="StartNextChapterAsync" OnMenu="BackToMenuAsync" />
+            break;
+    }
+</main>

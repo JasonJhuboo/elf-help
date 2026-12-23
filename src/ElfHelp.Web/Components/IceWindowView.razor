@@ -1,0 +1,51 @@
+<div class="ice-window">
+    <div class="panes" role="group" aria-label="Window" style="grid-template-columns: repeat(@Puzzle.Columns, 1fr)">
+        @for (int index = 0; index < Puzzle.Count; index++)
+        {
+            int pane = index;
+            char? colour = Puzzle.ColourOf(pane);
+            <button class="pane @(Puzzle.IsGiven(pane) ? "frozen" : null)" data-colour="@colour" aria-disabled="@(Puzzle.IsSolved || Puzzle.IsGiven(pane) ? "true" : "false")" aria-label="@Describe(pane)" @onclick="() => PaintAsync(pane)">@Mark(colour)</button>
+        }
+    </div>
+    <div class="paints" role="group" aria-label="Colours">
+        @foreach (char colour in Puzzle.Colours)
+        {
+            <button class="pane paint" data-colour="@colour" data-first="@(colour == brush)" aria-pressed="@(colour == brush ? "true" : "false")" aria-label="@Paints[colour].Name" @onclick="() => brush = colour">@Mark(colour)</button>
+        }
+    </div>
+</div>
+
+@code {
+    // Each colour has a mark of its own, so nobody has to tell them apart by colour.
+    private static readonly IReadOnlyDictionary<char, (string Name, string Mark)> Paints = new Dictionary<char, (string Name, string Mark)>
+    {
+        ['B'] = ("blue", "●"),
+        ['G'] = ("green", "▲"),
+        ['P'] = ("pink", "♥"),
+        ['Y'] = ("yellow", "★"),
+    };
+
+    private char brush;
+
+    [Parameter, EditorRequired]
+    public ReflectionPuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    protected override void OnInitialized() => brush = Puzzle.Colours[0];
+
+    private Task PaintAsync(int pane)
+    {
+        Puzzle.Paint(pane, brush);
+        return OnMoved.InvokeAsync();
+    }
+
+    private static string? Mark(char? colour) => colour is { } paint ? Paints[paint].Mark : null;
+
+    private string Describe(int pane)
+    {
+        string colour = Puzzle.ColourOf(pane) is { } paint ? Paints[paint].Name : "empty";
+        return $"Pane {(pane % Puzzle.Columns) + 1} across, {(pane / Puzzle.Columns) + 1} down: {colour}{(Puzzle.IsGiven(pane) ? ", frozen" : null)}";
+    }
+}

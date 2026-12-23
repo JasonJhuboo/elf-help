@@ -1,0 +1,30 @@
+<div class="riddle">
+    <ol class="phrases" aria-label="Riddles answered">
+        @for (int number = 0; number < Puzzle.Count; number++)
+        {
+            <li class="@(number < Puzzle.Answered ? "done" : number == Puzzle.Answered ? "now" : null)">@(number + 1)</li>
+        }
+    </ol>
+    <p class="riddle-question" aria-live="polite">@Puzzle.Current.Question</p>
+    <div class="riddle-answers" role="group" aria-label="Answers">
+        @for (int index = 0; index < Puzzle.Current.Answers.Count; index++)
+        {
+            int answer = index;
+            <button class="suspect" aria-disabled="@(Puzzle.IsSolved ? "true" : "false")" data-first="@(answer == 0)" @onclick="() => AnswerAsync(answer)">@Puzzle.Current.Answers[answer]</button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public RiddlePuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private Task AnswerAsync(int answer)
+    {
+        Puzzle.Answer(answer);
+        return OnMoved.InvokeAsync();
+    }
+}

@@ -1,0 +1,65 @@
+@using System.Globalization
+@using ElfHelp.Application.Clues
+@using ElfHelp.Domain.Quests
+@using ElfHelp.Domain.Story
+
+<div class="confetti" aria-hidden="true">
+    @for (int piece = 0; piece < ConfettiPieces; piece++)
+    {
+        <i @key="piece" style="@StyleOf(piece)"></i>
+    }
+</div>
+<Panel Title="The End" Class="the-end">
+    <div class="stack">
+        <p class="cheer">You saved Christmas, @State.ElfName!</p>
+        <ul class="stars">
+            @foreach ((string prize, bool isWon) in Prizes)
+            {
+                <li class="@(isWon ? "won" : null)">
+                    <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 4l8 17 18 2-13 13 3 19-16-9-16 9 3-19L4 23l18-2z" /></svg>
+                    <span>@prize</span>
+                </li>
+            }
+        </ul>
+        <p class="note">@Chapter.Ending</p>
+        <p class="note">@Farewell</p>
+        <button class="clay-button" data-first data-back @onclick="OnMenu">Back to the menu</button>
+    </div>
+</Panel>
+
+@code {
+    private const int ConfettiPieces = 44;
+    private static readonly string[] Colours = ["#e4483f", "#ffd257", "#3fae74", "#56b8ff", "#ff8ad5", "#fffaf0"];
+
+    [Parameter, EditorRequired]
+    public Chapter Chapter { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public StoryState State { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMenu { get; set; }
+
+    [Inject]
+    private IClueBook Book { get; set; } = null!;
+
+    private ClueCount Count => Book.Count(State);
+
+    private bool IsKindest => new HasFlag("feelings-shared").IsMetBy(State);
+
+    private (string Prize, bool IsWon)[] Prizes =>
+    [
+        ("Christmas saved", true),
+        ($"{Count.Found} of {Count.Total} clues", Count.Found == Count.Total),
+        ("Kindest ending", IsKindest),
+    ];
+
+    private string Farewell => IsKindest
+        ? $"You did {State.KindnessPoints} kind things, and Bramble's picture is in the frame at last."
+        : "Bramble has three secrets hidden along the way. Find them all for the kindest ending!";
+
+    // Scattered by stepping round the screen, so that no two neighbours fall together.
+    private static string StyleOf(int piece) => string.Create(
+        CultureInfo.InvariantCulture,
+        $"left:{piece * 37 % 100}%;background:{Colours[piece % Colours.Length]};animation-delay:-{piece * 29 % 70 / 10.0}s;animation-duration:{5 + (piece * 13 % 30 / 10.0)}s");
+}

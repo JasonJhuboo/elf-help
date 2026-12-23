@@ -1,0 +1,28 @@
+@using ElfHelp.Application.Dialogue
+
+<section class="dialogue" data-menu aria-live="polite">
+    <h2 class="speaker" data-speaker="@Line.SpeakerId">@Line.Speaker</h2>
+    <p>@Line.Text</p>
+    <div class="answers">
+        @if (Line.Choices.Count == 0)
+        {
+            <button @key="Line" class="clay-button small" data-first @onclick="OnNext">Next</button>
+        }
+        @for (int index = 0; index < Line.Choices.Count; index++)
+        {
+            int choice = index;
+            <button @key="Line.Choices[choice]" class="clay-button small quiet" @onclick="() => OnChoose.InvokeAsync(choice)">@Line.Choices[choice]</button>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public DialogueView Line { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnNext { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnChoose { get; set; }
+}

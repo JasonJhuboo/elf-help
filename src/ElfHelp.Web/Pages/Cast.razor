@@ -1,0 +1,27 @@
+@page "/cast"
+
+<PageTitle>Elf Help: the cast</PageTitle>
+
+<main class="game">
+    <canvas @ref="canvas" class="world" aria-label="@($"{choice.Who}, {choice.Mood}")"></canvas>
+    <div class="cast-panel">
+        <label>Character
+            <select value="@choice.Who" @onchange="change => ShowAsync(choice with { Who = TextOf(change) })">
+                @foreach (string person in CastChoice.People)
+                {
+                    <option>@person</option>
+                }
+            </select>
+        </label>
+        <label>Mood
+            <select value="@choice.Mood" @onchange="change => ShowAsync(choice with { Mood = TextOf(change) })">
+                @foreach (string mood in CastChoice.Moods)
+                {
+                    <option>@mood</option>
+                }
+            </select>
+        </label>
+        <label><input type="checkbox" checked="@choice.Walking" @onchange="_ => ShowAsync(choice with { Walking = !choice.Walking })" /> Walk</label>
+        <label><input type="checkbox" checked="@choice.Turning" @onchange="_ => ShowAsync(choice with { Turning = !choice.Turning })" /> Turn round</label>
+    </div>
+</main>

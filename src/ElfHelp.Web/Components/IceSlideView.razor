@@ -1,0 +1,58 @@
+<div class="ice-slide">
+    <svg class="ice-map" viewBox="-.15 -.15 @(Puzzle.Columns + .3) @(Puzzle.Rows + 1.05)" role="img" aria-label="@Describe()">
+        <rect x="-.15" y="-.15" width="@(Puzzle.Columns + .3)" height="@(Puzzle.Rows + .3)" rx=".35" fill="#a9d9ef" />
+        @for (int row = 0; row < Puzzle.Rows; row++)
+        {
+            @for (int column = 0; column < Puzzle.Columns; column++)
+            {
+                <rect x="@(column + .04)" y="@(row + .04)" width=".92" height=".92" rx=".2" fill="@((row + column) % 2 == 0 ? "#cdeaf6" : "#c0e3f3")" />
+            }
+        }
+        <g transform="translate(@Puzzle.Goal.Column @Puzzle.Goal.Row)">
+            <path d="M.04 .1h.92v1.7h-.92z" fill="#a9683a" /><path d="M.04 .38h.92M.04 .66h.92M.04 .94h.92M.04 1.22h.92M.04 1.5h.92" stroke="#7d4726" stroke-width=".06" />
+            <path d="M.12 .04v1.7M.88 .04v1.7" stroke="#7d4726" stroke-width=".14" stroke-linecap="round" />
+        </g>
+        @foreach (IcePlace berg in Puzzle.Icebergs)
+        {
+            <g transform="translate(@berg.Column @berg.Row)">
+                <path d="M.06 .9 .2 .45 .42 .1 .62 .3 .78 .24 .95 .9z" fill="#fff" stroke="#6fa9c9" stroke-width=".05" stroke-linejoin="round" />
+                <path d="M.42 .1 .5 .55 .36 .9M.78 .24 .7 .6" stroke="#b4d8ea" stroke-width=".06" fill="none" stroke-linecap="round" />
+            </g>
+        }
+        <g class="slider" style="transform: translate(@(Puzzle.Slider.Column)px, @(Puzzle.Slider.Row)px)">
+            <ellipse cx=".5" cy=".9" rx=".34" ry=".07" fill="#7fb4d0" /><ellipse cx=".36" cy=".88" rx=".13" ry=".07" fill="#f08a2c" /><ellipse cx=".64" cy=".88" rx=".13" ry=".07" fill="#f08a2c" />
+            <ellipse cx=".5" cy=".5" rx=".33" ry=".4" fill="#33456e" /><ellipse cx=".5" cy=".58" rx=".23" ry=".29" fill="#fbf7ee" />
+            <circle cx=".4" cy=".36" r=".12" fill="#fbf7ee" /><circle cx=".6" cy=".36" r=".12" fill="#fbf7ee" />
+            <circle cx=".41" cy=".36" r=".045" fill="#2b1712" /><circle cx=".59" cy=".36" r=".045" fill="#2b1712" /><path d="M.42 .43h.16L.5 .54z" fill="#f08a2c" />
+            <path d="M.24 .61q.26 .14 .52 0" stroke="#f4c23a" stroke-width=".09" fill="none" stroke-linecap="round" />
+        </g>
+    </svg>
+    <div class="slide-pad" role="group" aria-label="Which way to slide">
+        @foreach (SlideDirection direction in Enum.GetValues<SlideDirection>())
+        {
+            <button class="round-button @direction.ToString().ToLowerInvariant()" disabled="@Puzzle.IsSolved" data-first="@(direction == SlideDirection.Left)" data-steer="@direction.ToString().ToLowerInvariant()"
+                    aria-label="Slide @direction.ToString().ToLowerInvariant()" @onclick="() => SlideAsync(direction)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public SlidePuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private Task SlideAsync(SlideDirection direction)
+    {
+        Puzzle.Slide(direction);
+        return OnMoved.InvokeAsync();
+    }
+
+    private string Describe() =>
+        $"Ice, {Puzzle.Columns} squares by {Puzzle.Rows}. Waddles is {Place(Puzzle.Slider)}. The jetty is {Place(Puzzle.Goal)}. Icebergs: {string.Join("; ", Puzzle.Icebergs.Select(Place))}.";
+
+    private static string Place(IcePlace place) => $"{place.Column + 1} across, {place.Row + 1} down";
+}

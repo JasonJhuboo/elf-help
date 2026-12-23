@@ -1,0 +1,21 @@
+@using ElfHelp.Domain.Quests
+@using ElfHelp.Domain.Story
+
+<Panel Title="@Chapter.Title">
+    <div class="stack">
+        <p>Chapter @Chapter.Number complete! @Chapter.Ending</p>
+        <button class="clay-button" data-first @onclick="OnNext">Chapter @(Chapter.Number + 1)</button>
+        <button class="clay-button quiet" data-back @onclick="OnMenu">Back to the menu</button>
+    </div>
+</Panel>
+
+@code {
+    [Parameter, EditorRequired]
+    public Chapter Chapter { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnNext { get; set; }
+
+    [Parameter]
+    public EventCallback OnMenu { get; set; }
+}

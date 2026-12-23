@@ -1,0 +1,81 @@
+<svg viewBox="0 0 60 60" aria-hidden="true">
+    @if (Who == "Juniper" || Who == "Thistle")
+    {
+        <path d="M21 20Q14 14 13 4M17 12 9 10M39 20q7-6 8-16M43 12l8-2" fill="none" stroke="#b98a58" stroke-width="3.5" stroke-linecap="round" />
+    }
+    <path d="@Ears[Who].Shape" fill="@Ears[Who].Colour" />
+    <circle cx="30" cy="34" r="20" fill="@Skins[Who]" />
+    @if (Muzzles.TryGetValue(Who, out string? muzzle))
+    {
+        <ellipse cx="30" cy="42" rx="11" ry="8.500" fill="@muzzle" />
+    }
+    <path d="@Hats[Who].Shape" fill="@Hats[Who].Colour" />
+    @if (Who == "Hoot")
+    {
+        <circle cx="22.500" cy="31" r="7.500" fill="#fff6e4" stroke="#f2b632" stroke-width="2" /><circle cx="37.500" cy="31" r="7.500" fill="#fff6e4" stroke="#f2b632" stroke-width="2" />
+    }
+    <circle cx="23" cy="32" r="3" fill="#2b1712" /><circle cx="37" cy="32" r="3" fill="#2b1712" />
+    <path d="@Noses[Who].Shape" fill="@Noses[Who].Colour" />
+    <path d="M25 47q5 4 10 0" fill="none" stroke="#2b1712" stroke-width="2" stroke-linecap="round" />
+</svg>
+
+@code {
+    private const string NoEars = "M0 0";
+
+    private static readonly IReadOnlyDictionary<string, string> Skins = new Dictionary<string, string>
+    {
+        ["Waddles"] = "#33456e", ["Tansy"] = "#8a5638", ["Hoot"] = "#8a5a38", ["Bramble"] = "#9a5a2c", ["Grub"] = "#7a9a6a",
+        ["Nub"] = "#5f9aa8", ["Flurry"] = "#eef5ff", ["Thistle"] = "#8f6038", ["Juniper"] = "#a87446", ["You"] = "#f3c3a2",
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> Muzzles = new Dictionary<string, string>
+    {
+        ["Waddles"] = "#fffaf0", ["Bramble"] = "#e3b98a", ["Thistle"] = "#e6cfa8", ["Juniper"] = "#f0d9b4",
+    };
+
+    private static readonly IReadOnlyDictionary<string, (string Shape, string Colour)> Ears = new Dictionary<string, (string Shape, string Colour)>
+    {
+        ["Waddles"] = (NoEars, "none"),
+        ["Tansy"] = ("M4 36a9 9 0 1 1 14-8zM56 36a9 9 0 1 0-14-8z", "#4a2536"),
+        ["Hoot"] = ("M12 28 10 8l14 9zM48 28 50 8l-14 9z", "#6b4a33"),
+        ["Bramble"] = ("M8 24a8 8 0 1 1 14-6zM52 24a8 8 0 1 0-14-6z", "#8a4a1f"),
+        ["Grub"] = ("M13 30-1 24l13 14zM47 30l14-6-13 14z", "#7a9a6a"),
+        ["Nub"] = ("M13 30-1 24l13 14zM47 30l14-6-13 14z", "#5f9aa8"),
+        ["Flurry"] = (NoEars, "none"),
+        ["Thistle"] = ("M14 30 0 26l12 12zM46 30l14-4-12 12z", "#8f6038"),
+        ["Juniper"] = ("M14 30 0 26l12 12zM46 30l14-4-12 12z", "#a87446"),
+        ["You"] = ("M13 30-1 24l13 14zM47 30l14-6-13 14z", "#f3c3a2"),
+    };
+
+    private static readonly IReadOnlyDictionary<string, (string Shape, string Colour)> Hats = new Dictionary<string, (string Shape, string Colour)>
+    {
+        ["Waddles"] = ("M8 34q-3-24 22-25 25 1 22 25l-5 4q0-22-17-23-17 1-17 23z", "#c9282d"),
+        ["Tansy"] = ("M11 30q1-18 19-18t19 18q-10-9-19-9t-19 9z", "#4a2536"),
+        ["Hoot"] = ("M12 13 30 6l18 7-18 7z", "#1c2c62"),
+        ["Bramble"] = ("M16 19q-9-2-6-9 3-5 9-3 4-7 11-7t11 7q6-2 9 3 3 7-6 9z", "#fff6e4"),
+        ["Grub"] = ("M20 17 17 5l8 8 5-11 5 11 8-8-3 12z", "#4b3a6e"),
+        ["Nub"] = ("M20 17 17 5l8 8 5-11 5 11 8-8-3 12z", "#5b3f8a"),
+        ["Flurry"] = ("M12 24q1-16 18-16t18 16zM30 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8z", "#2f6fbd"),
+        ["Thistle"] = ("M22 18q8-8 16 0l-8 5z", "#6d4526"),
+        ["Juniper"] = ("M24 18q6-7 12 0l-6 4z", "#f0d9b4"),
+        ["You"] = ("M10 25Q16 2 48 5q3 4-3 6 6 6 5 14z", "#b3202c"),
+    };
+
+    private static readonly IReadOnlyDictionary<string, (string Shape, string Colour)> Noses = new Dictionary<string, (string Shape, string Colour)>
+    {
+        ["Waddles"] = ("M24 37h12l-6 7z", "#f2a032"),
+        ["Tansy"] = ("M28 38h4v3h-4z", "#754229"),
+        ["Hoot"] = ("M26 36h8l-4 8z", "#f2b632"),
+        ["Bramble"] = ("M25 36h10q-1 6-5 6t-5-6z", "#33231c"),
+        ["Grub"] = ("M24 40a6 5 0 1 0 12 0 6 5 0 1 0-12 0z", "#5f7d52"),
+        ["Nub"] = ("M24 40a6 5 0 1 0 12 0 6 5 0 1 0-12 0z", "#457a88"),
+        ["Flurry"] = ("M28 36l18 5-18 3z", "#ee8a32"),
+        ["Thistle"] = ("M25 36h10q-1 6-5 6t-5-6z", "#3a2220"),
+        ["Juniper"] = ("M25 36h10q-1 6-5 6t-5-6z", "#3a2220"),
+        ["You"] = ("M27.500 39a2.500 2.500 0 1 0 5 0 2.500 2.500 0 1 0-5 0z", "#e79274"),
+    };
+
+    // A name from the story, or You for the elf.
+    [Parameter, EditorRequired]
+    public string Who { get; set; } = null!;
+}

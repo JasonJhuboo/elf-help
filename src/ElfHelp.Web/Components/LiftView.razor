@@ -1,0 +1,52 @@
+<div class="lift">
+    @foreach (bool isBelow in new[] { false, true })
+    {
+        <div class="floor @(isBelow ? "below" : null)" role="group" aria-label="@(isBelow ? "Secret bakery" : "Bakery stall")">
+            <span class="floor-name">@(isBelow ? "Secret bakery" : "Bakery stall")</span>
+            <div class="waiting">
+                @foreach (Rider rider in Puzzle.Riders.Where(rider => Puzzle.IsBelow(rider) == isBelow && !Puzzle.IsAboard(rider)))
+                {
+                    @Passenger(rider)
+                }
+            </div>
+            <div class="cage @(Puzzle.IsLiftBelow == isBelow ? null : "empty")">
+                @if (Puzzle.IsLiftBelow == isBelow)
+                {
+                    @foreach (Rider rider in Puzzle.Riders.Where(Puzzle.IsAboard))
+                    {
+                        @Passenger(rider)
+                    }
+                }
+            </div>
+        </div>
+    }
+</div>
+<button class="clay-button small lift-lever" aria-disabled="@(Puzzle.IsSolved ? "true" : "false")" @onclick="RideAsync">@(Puzzle.IsLiftBelow ? "▲ Up" : "▼ Down") (@Puzzle.Weight of @Puzzle.MostWeight buns)</button>
+
+@code {
+    [Parameter, EditorRequired]
+    public LiftPuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private RenderFragment Passenger(Rider rider) =>
+        @<button @key="rider" class="face" data-first="@(rider == Puzzle.Riders[0])" aria-disabled="@(Puzzle.IsSolved ? "true" : "false")" aria-pressed="@(Puzzle.IsAboard(rider) ? "true" : "false")" aria-label="@Describe(rider)" @onclick="() => StepAsync(rider)">
+            <FacePicture Who="@rider.Name" /><span>@rider.Name @rider.Weight</span>
+        </button>;
+
+    private string Describe(Rider rider) =>
+        $"{rider.Name}, {rider.Weight} {(rider.Weight == 1 ? "bun" : "buns")}, {(Puzzle.IsAboard(rider) ? "in the lift" : Puzzle.IsBelow(rider) ? "in the secret bakery" : "at the stall")}{(rider.CanWorkLift ? null : ", can't turn the handle")}";
+
+    private Task StepAsync(Rider rider)
+    {
+        Puzzle.Step(rider);
+        return OnMoved.InvokeAsync();
+    }
+
+    private Task RideAsync()
+    {
+        Puzzle.Ride();
+        return OnMoved.InvokeAsync();
+    }
+}

@@ -1,0 +1,32 @@
+<svg viewBox="0 0 60 50" aria-hidden="true">
+    <path d="M22 13Q16 9 15 2M18 8 11 7M38 13q6-4 7-11M42 8l7-1" fill="none" stroke="#b98a58" stroke-width="3" stroke-linecap="round" />
+    <ellipse cx="12" cy="18" rx="8" ry="4" fill="#a87446" /><ellipse cx="48" cy="18" rx="8" ry="4" fill="#a87446" />
+    <ellipse cx="30" cy="23" rx="14" ry="13" fill="#a87446" /><ellipse cx="30" cy="30" rx="9.5" ry="7" fill="#f0d9b4" />
+    <circle cx="24.5" cy="20" r="2.3" fill="#2b1712" /><circle cx="35.5" cy="20" r="2.3" fill="#2b1712" /><ellipse cx="30" cy="27" rx="3.6" ry="2.6" fill="#3a2220" />
+    <rect x="13" y="36" width="34" height="13" rx="6" fill="@Colours[Scarf]" stroke="#3a2320" stroke-width="1.5" />
+    <path d="@Badges[Scarf]" fill="#fffaf0" />
+</svg>
+
+@code {
+    // Each scarf has its own badge as well as its own colour.
+    private static readonly IReadOnlyDictionary<char, string> Badges = new Dictionary<char, string>
+    {
+        ['R'] = "M30 38.500a4 4 0 1 0 .01 0z",
+        ['G'] = "M30 38l5 8.500H25z",
+        ['B'] = "M26 38.500h8v8h-8z",
+        ['Y'] = "M30 37.500l1.5 3.4 3.7.4-2.8 2.5.8 3.6-3.2-1.9-3.2 1.9.8-3.6-2.8-2.5 3.7-.4z",
+    };
+
+    private static readonly IReadOnlyDictionary<char, string> Colours = new Dictionary<char, string>
+    {
+        ['R'] = "#c9282d", ['G'] = "#2f8f4e", ['B'] = "#2f6fbd", ['Y'] = "#d99a12",
+    };
+
+    public static IReadOnlyDictionary<char, string> Names { get; } = new Dictionary<char, string>
+    {
+        ['R'] = "red", ['G'] = "green", ['B'] = "blue", ['Y'] = "yellow",
+    };
+
+    [Parameter, EditorRequired]
+    public char Scarf { get; set; }
+}

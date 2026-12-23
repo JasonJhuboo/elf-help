@@ -1,0 +1,35 @@
+<div class="hud">
+    <p class="objective" aria-live="polite">@Objective</p>
+    <button class="round-button book" data-clues aria-label="Clue Book" @onclick="OnClues">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a2 2 0 0 1 2 2 2 2 0 0 1 2-2h6v14h-6a2 2 0 0 0-2 2 2 2 0 0 0-2-2H4z M12 6v14" /></svg>
+        <span class="count">@ClueCount</span>
+    </button>
+    <button class="round-button" data-pause aria-label="Pause" @onclick="OnPause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+    </button>
+</div>
+@if (Prompt is not null)
+{
+    <button class="clay-button prompt" data-act @onclick="OnAct">@Prompt</button>
+}
+
+@code {
+    [Parameter]
+    public string? Objective { get; set; }
+
+    [Parameter]
+    public int ClueCount { get; set; }
+
+    // What the elf can do here, or null when out of reach.
+    [Parameter]
+    public string? Prompt { get; set; }
+
+    [Parameter]
+    public EventCallback OnAct { get; set; }
+
+    [Parameter]
+    public EventCallback OnClues { get; set; }
+
+    [Parameter]
+    public EventCallback OnPause { get; set; }
+}

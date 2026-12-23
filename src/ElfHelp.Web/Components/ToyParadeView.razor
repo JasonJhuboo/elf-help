@@ -1,0 +1,44 @@
+<div class="toy-parade">
+    @for (int index = 0; index < Puzzle.Order.Count; index++)
+    {
+        int place = index;
+        Toy toy = Puzzle.Order[place];
+        <button class="toy @toy.Colour.ToLowerInvariant()" data-first="@(place == 0)" aria-pressed="@(place == picked ? "true" : "false")" @onclick="() => PickAsync(place)">
+            <ToyPicture Id="@toy.Id" />
+            <span>@toy.Colour @toy.Name.ToLowerInvariant()</span>
+        </button>
+    }
+</div>
+<ul class="rules">
+    @foreach (RuleStatus rule in Puzzle.RuleStatuses)
+    {
+        <li class="@(rule.IsMet ? "met" : null)"><span aria-label="@(rule.IsMet ? "Happy" : "Not yet")">@(rule.IsMet ? "✓" : "○")</span> @rule.Text</li>
+    }
+</ul>
+
+@code {
+    private int? picked;
+
+    [Parameter, EditorRequired]
+    public ToySequencePuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private async Task PickAsync(int place)
+    {
+        if (picked is null)
+        {
+            picked = place;
+            return;
+        }
+
+        int first = picked.Value;
+        picked = null;
+        if (first != place)
+        {
+            Puzzle.Swap(first, place);
+            await OnMoved.InvokeAsync();
+        }
+    }
+}

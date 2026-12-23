@@ -1,0 +1,50 @@
+<div class="flag-message" role="group" aria-label="Pebble's message">
+    @foreach (IReadOnlyList<int> word in Puzzle.Message)
+    {
+        <div class="flag-word">@foreach (int flag in word) { @FlagButton(flag, flag == Puzzle.Message[0][0] && word == Puzzle.Message[0]) }</div>
+    }
+</div>
+<div class="flag-book">
+    <p>The loose pages say <b>@Puzzle.PageWords[0]</b>, <b>@Puzzle.PageWords[1]</b> and <b>@Puzzle.PageWords[2]</b>, but not in that order:</p>
+    <div class="flag-pages">
+        @foreach (IReadOnlyList<int> page in Puzzle.Pages)
+        {
+            <div class="flag-word">@foreach (int flag in page) { @FlagButton(flag, false) }</div>
+        }
+    </div>
+</div>
+<div class="letters" role="group" aria-label="Letters">
+    @foreach (char letter in Puzzle.Letters)
+    {
+        <button class="letter @(Puzzle.IsUsed(letter) ? "used" : null)" disabled="@Puzzle.IsSolved" aria-disabled="@(picked is null ? "true" : "false")" @onclick="() => ReadAsync(letter)">@letter</button>
+    }
+</div>
+
+@code {
+    private int? picked;
+
+    [Parameter, EditorRequired]
+    public SignalFlagPuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private RenderFragment FlagButton(int flag, bool isFirst) =>
+        @<button class="flag" disabled="@Puzzle.IsSolved" data-first="@isFirst" aria-pressed="@(flag == picked ? "true" : "false")" aria-label="@Describe(flag)" @onclick="() => picked = flag">
+            <FlagPicture Design="flag" />
+            <span>@(Puzzle.ReadingOf(flag)?.ToString() ?? "?")</span>
+        </button>;
+
+    private string Describe(int flag) =>
+        $"{FlagPicture.Names[flag]} flag, {(Puzzle.ReadingOf(flag) is { } letter ? $"letter {letter}" : "no letter yet")}";
+
+    private async Task ReadAsync(char letter)
+    {
+        if (picked is { } flag)
+        {
+            picked = null;
+            Puzzle.Read(flag, letter);
+            await OnMoved.InvokeAsync();
+        }
+    }
+}

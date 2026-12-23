@@ -1,0 +1,29 @@
+@using ElfHelp.Application.Clues
+@using ElfHelp.Domain.Story
+
+<Panel Title="Clue Book" Class="clue-book" OnClose="OnClose">
+    <p class="note">@Count.Found of @Count.Total clues found</p>
+    @if (Count.Found == 0)
+    {
+        <p>Nothing yet. Keep your eyes peeled!</p>
+    }
+    <ul class="clues">
+        @foreach (Clue clue in Book.Found(State))
+        {
+            <li><h3>@clue.Title</h3><p>@clue.Description</p></li>
+        }
+    </ul>
+</Panel>
+
+@code {
+    [Parameter, EditorRequired]
+    public StoryState State { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Inject]
+    private IClueBook Book { get; set; } = null!;
+
+    private ClueCount Count => Book.Count(State);
+}

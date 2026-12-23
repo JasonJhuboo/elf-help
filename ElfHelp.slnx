@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ElfHelp.Domain/ElfHelp.Domain.csproj" />
+    <Project Path="src/ElfHelp.Application/ElfHelp.Application.csproj" />
+    <Project Path="src/ElfHelp.Web/ElfHelp.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ElfHelp.UnitTests/ElfHelp.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/ElfHelp.MusicBaker/ElfHelp.MusicBaker.csproj" />
+    <Project Path="tools/ElfHelp.Screenshots/ElfHelp.Screenshots.csproj" />
+  </Folder>
+</Solution>

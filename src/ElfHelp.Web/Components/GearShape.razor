@@ -1,0 +1,47 @@
+@using System.Globalization
+@using System.Text
+
+<g transform="translate(@Number(X) @Number(Y))">
+    <g class="gear @Spin.ToString().ToLowerInvariant()" style="animation-duration: @(Number(Radius * 2.4))s">
+        <path d="@Outline()" fill="@Colour" stroke="rgb(58 35 32 / .35)" stroke-width=".08" />
+        <circle r="@Number(Radius * 0.62)" fill="none" stroke="rgb(255 255 255 / .35)" stroke-width="@Number(Radius * 0.12)" />
+        <circle cy="@Number(-Radius * 0.62)" r="@Number(Radius * 0.13)" fill="rgb(58 35 32 / .45)" />
+        <circle r=".28" fill="#3a2320" />
+    </g>
+</g>
+
+@code {
+    private const double ToothDepth = 0.17;
+
+    [Parameter]
+    public double X { get; set; }
+
+    [Parameter]
+    public double Y { get; set; }
+
+    [Parameter]
+    public double Radius { get; set; }
+
+    [Parameter]
+    public string Colour { get; set; } = "#f2b632";
+
+    [Parameter]
+    public Spin Spin { get; set; }
+
+    private static string Number(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+
+    // Eight teeth for each unit of radius, so gears of any size share a tooth size.
+    private string Outline()
+    {
+        int points = (int)(Radius * 8) * 4;
+        StringBuilder path = new StringBuilder();
+        for (int point = 0; point < points; point++)
+        {
+            double angle = (point + 0.5) * Math.Tau / points;
+            double reach = Radius + (point % 4 < 2 ? ToothDepth : -ToothDepth);
+            path.Append(point == 0 ? 'M' : 'L').Append(Number(Math.Cos(angle) * reach)).Append(' ').Append(Number(Math.Sin(angle) * reach));
+        }
+
+        return path.Append('Z').ToString();
+    }
+}

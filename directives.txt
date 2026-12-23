@@ -1,0 +1,9 @@
+1. Language: C#
+2. Project: Blazor
+3. .NET version: 10
+4. Coding standards: Solid principles, DRY, human readable code, do not use var unless dealing with anonymous types, low cyclomatic complexity score, well named methods favoured over code comments, favour composition over inheritence
+5. Unit testing: Unit tests should be fast, integration tests are seperate and optional. Use FakeItEasy for mocks, mock all dependencies out, test from the public entry point in, ensure code is written to be easily testable.
+6. Unless told otherwise, 3 agents max - you are project manager and you decide strength of model to help you.
+7. Do not install anything on the PC without my permission. NuGet packages are fine without asking. Always ask before pulling Docker images.
+8. Do not look in any folder other than the ones you have been given access to without my permission. Access given so far: E:\Dev\elf-help (read and write), E:\Dev\rpg (read only, never modify).
+9. Python is not installed. Do not try to use it.

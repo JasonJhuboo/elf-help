@@ -1,0 +1,46 @@
+@using ElfHelp.Domain.Story
+
+<Panel Title="Who is your elf?" Class="new-game" OnClose="OnBack">
+    <form class="stack" @onsubmit="() => OnBegin.InvokeAsync((name, outfit))">
+        <input class="name-box" @bind="name" @bind:event="oninput" maxlength="@StoryState.LongestElfName" aria-label="Elf's name"
+               autocomplete="off" spellcheck="false" placeholder="@StoryState.DefaultElfName" />
+        <div class="outfits" role="group" aria-label="Outfit">
+            @foreach (Outfit choice in Enum.GetValues<Outfit>())
+            {
+                <button type="button" class="outfit @choice.ToString().ToLowerInvariant()" aria-label="@choice" aria-pressed="@(choice == outfit ? "true" : "false")"
+                        @onclick="() => WearAsync(choice)"></button>
+            }
+        </div>
+        @if (WillReplaceSave)
+        {
+            <p class="note">This starts again from the beginning and replaces your saved story.</p>
+        }
+        <button class="clay-button" type="submit" data-first>Begin!</button>
+    </form>
+</Panel>
+
+@code {
+    private string name = string.Empty;
+    private Outfit outfit;
+
+    [Parameter]
+    public bool WillReplaceSave { get; set; }
+
+    // Tries the outfit on straight away, behind the panel.
+    [Parameter]
+    public EventCallback<Outfit> OnWear { get; set; }
+
+    [Parameter]
+    public EventCallback<(string Name, Outfit Outfit)> OnBegin { get; set; }
+
+    [Parameter]
+    public EventCallback OnBack { get; set; }
+
+    protected override Task OnInitializedAsync() => WearAsync(Outfit.Green);
+
+    private Task WearAsync(Outfit choice)
+    {
+        outfit = choice;
+        return OnWear.InvokeAsync(choice);
+    }
+}

@@ -1,0 +1,42 @@
+<div class="jugs">
+    @for (int index = 0; index < Puzzle.Sizes.Count; index++)
+    {
+        int jug = index;
+        <div class="jug" role="group" aria-label="@Names[jug]">
+            <svg viewBox="0 0 80 104" role="img" aria-label="@($"{Names[jug]}: {Puzzle.Amounts[jug]} of {Puzzle.Sizes[jug]} cups")">
+                <path transform="translate(0 @(Top(jug) - 9))" d="M62 24q18 0 16 14t-18 14" fill="none" stroke="#a5642f" stroke-width="6" />
+                <rect x="12" y="@Top(jug)" width="50" height="@(100 - Top(jug))" rx="7" fill="#f4e3c6" />
+                <rect class="milk" x="12" y="@(100 - Milk(jug))" width="50" height="@Milk(jug)" rx="5" fill="#a9c8ff" />
+                <rect x="12" y="@Top(jug)" width="50" height="@(100 - Top(jug))" rx="7" fill="none" stroke="#a5642f" stroke-width="5" />
+                <text x="37" y="92" text-anchor="middle" font-size="24" fill="#3a2320">@Puzzle.Amounts[jug]</text>
+            </svg>
+            <b>Holds @Puzzle.Sizes[jug]</b>
+            <button class="letter" data-first="@(jug == 0)" aria-disabled="@Disabled" aria-label="@($"Fill the {Names[jug]}")" @onclick="() => MoveAsync(Puzzle.Fill, jug)">Fill</button>
+            <button class="letter" aria-disabled="@Disabled" aria-label="@($"Pour the {Names[jug]} into the other")" @onclick="() => MoveAsync(Puzzle.Pour, jug)">Pour @(jug == 0 ? "→" : "←")</button>
+            <button class="letter" aria-disabled="@Disabled" aria-label="@($"Empty the {Names[jug]}")" @onclick="() => MoveAsync(Puzzle.Empty, jug)">Empty</button>
+        </div>
+    }
+</div>
+
+@code {
+    private const int CupHeight = 17;
+    private static readonly string[] Names = ["big jug", "little jug"];
+
+    [Parameter, EditorRequired]
+    public MeasurePuzzle Puzzle { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnMoved { get; set; }
+
+    private string Disabled => Puzzle.IsSolved ? "true" : "false";
+
+    private int Milk(int jug) => Puzzle.Amounts[jug] * CupHeight;
+
+    private int Top(int jug) => 100 - (Puzzle.Sizes[jug] * CupHeight) - 6;
+
+    private Task MoveAsync(Func<int, PuzzleFeedback> move, int jug)
+    {
+        move(jug);
+        return OnMoved.InvokeAsync();
+    }
+}

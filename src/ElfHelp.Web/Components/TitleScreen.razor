@@ -1,0 +1,10 @@
+<button class="title-screen" data-menu data-first @onclick="OnStart">
+    <span class="logo">Elf Help</span>
+    <span class="tagline">The Cookie Conspiracy</span>
+    <span class="clay-button">Tap to start</span>
+</button>
+
+@code {
+    [Parameter]
+    public EventCallback OnStart { get; set; }
+}
